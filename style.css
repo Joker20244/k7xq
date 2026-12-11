@@ -484,3 +484,94 @@ body {
   border-radius: 18px;
   background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 38%, rgba(4,5,7,0.55) 78%, rgba(4,5,7,0.9) 100%);
 }
+
+/* =========================================================
+   DESIGN_SPEC + MOTION_SPEC — القياسات والحركة
+   (الألوان زي ما هي: البالِت اللي جوكر شافه ووافق عليه)
+   ========================================================= */
+:root {
+  --jv-ease: cubic-bezier(.22, 1, .36, 1);
+  --jv-r-card: 18px;
+  --jv-r-btn: 14px;
+  --jv-ctl: 48px;
+}
+
+.jv-shell { padding: 16px; }
+.jv-room-wrap { margin: 24px 0 0; }
+.jv-cards, .jv-feed { gap: 12px; }
+
+.jv-title { font-size: 24px; line-height: 30px; }
+.jv-h2 { font-size: 20px; line-height: 26px; }
+.jv-card-name, .jv-name-lg { font-size: 17px; line-height: 24px; font-weight: 800; }
+.jv-card-role, .jv-sub, .jv-lede { font-size: 14px; line-height: 21px; }
+.jv-time, .jv-cap, .jv-foot-dim { font-size: 12px; line-height: 17px; }
+.jv-btn, .jv-add, .jv-tab { font-size: 14px; line-height: 20px; font-weight: 700; }
+.jv-chip, .jv-state { font-size: 12px; font-weight: 700; }
+.jv-disc { font-size: 24px; }
+.jv-card, .jv-feed-item { border-radius: var(--jv-r-card); padding: 16px; }
+.jv-tab { height: 40px; }
+.jv-btn, .jv-add { height: var(--jv-ctl); border-radius: var(--jv-r-btn); }
+.jv-field input, .jv-field textarea { height: var(--jv-ctl); border-radius: var(--jv-r-btn); }
+.jv-room { height: 220px; }
+.jv-state { height: 26px; padding: 0 10px; border-radius: 999px; }
+
+/* حركة الدخول: fade + rise 12px، منحنى واحد، ترتيب متدرّج */
+.jv-head, .jv-tabs, .jv-room-wrap, .jv-cards-head, .jv-cards, .jv-feed, #jv-office {
+  animation: jvRise 500ms var(--jv-ease) both;
+}
+.jv-head { animation-delay: 0ms; }
+.jv-tabs { animation-delay: 60ms; }
+.jv-room-wrap { animation-delay: 120ms; }
+.jv-cards { animation-delay: 180ms; }
+.jv-feed { animation-delay: 240ms; }
+#jv-office { animation-delay: 300ms; }
+
+@keyframes jvRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.jv-card, .jv-feed-item { animation: jvCard 320ms var(--jv-ease) both; }
+.jv-card:nth-child(1), .jv-feed-item:nth-child(1) { animation-delay: 0ms; }
+.jv-card:nth-child(2), .jv-feed-item:nth-child(2) { animation-delay: 70ms; }
+.jv-card:nth-child(3), .jv-feed-item:nth-child(3) { animation-delay: 140ms; }
+.jv-card:nth-child(4), .jv-feed-item:nth-child(4) { animation-delay: 210ms; }
+.jv-card:nth-child(5), .jv-feed-item:nth-child(5) { animation-delay: 280ms; }
+.jv-card:nth-child(n+6), .jv-feed-item:nth-child(n+6) { animation-delay: 280ms; }
+
+@keyframes jvCard {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* الشيب: تبديل لون 200ms، والنقطة نبضة واحدة 600ms عند التغيير */
+.jv-state { transition: color 200ms var(--jv-ease), background-color 200ms var(--jv-ease), border-color 200ms var(--jv-ease); }
+.jv-state.is-changed i { animation: jvDot 600ms var(--jv-ease) 1; }
+@keyframes jvDot {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.9); }
+  100% { transform: scale(1); }
+}
+
+/* عنصر جديد في الفيد */
+.jv-feed-item.is-new { animation: jvFeedIn 280ms var(--jv-ease) both; border-color: #e3b95c; }
+@keyframes jvFeedIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.jv-feed-item { transition: border-color 200ms var(--jv-ease), background-color 200ms var(--jv-ease); }
+
+/* التابات: 220ms، الاتجاه ثابت */
+.jv-tab { transition: background-color 220ms var(--jv-ease), color 220ms var(--jv-ease); }
+.jv-btn:active, .jv-add:active, .jv-tab:active { transform: scale(.97); transition: transform 150ms var(--jv-ease); }
+.jv-field input:focus, .jv-field textarea:focus { border-color: #e3b95c; transition: border-color 150ms var(--jv-ease); }
+
+/* تقليل الحركة: كل حاجة فوراً */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
