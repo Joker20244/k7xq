@@ -25,7 +25,10 @@
   /* مواضع الجلوس في الأوضة (إحداثيات الـ SVG 1000×820) */
   var ARENA = [[500, 160], [268, 160], [732, 160], [128, 372], [872, 372], [268, 580], [500, 580], [732, 580]];
 
-  var state = { tab: 'overview', roster: [], editing: null, selected: null, log: [] };
+  var FEED = SOURCE.feed || null;
+  var LS_FEED = 'joker-company.feed.v1';
+
+  var state = { tab: 'overview', roster: [], view: [], editing: null, selected: null, log: [], live: {}, feed: { items: [], at: null, error: '', busy: false } };
 
   /* ---------- أدوات ---------- */
   function esc(s) {
@@ -45,6 +48,17 @@
   function byId(id) {
     for (var i = 0; i < state.roster.length; i++) if (state.roster[i].id === id) return state.roster[i];
     return null;
+  }
+  function merged(a) {
+    var l = state.live && state.live[a.id];
+    if (!l) return a;
+    var o = { id: a.id, name: a.name, role: a.role, team: a.team };
+    o.state = l.state || a.state;
+    o.note = (l.note != null ? l.note : a.note);
+    return o;
+  }
+  function refreshView() {
+    state.view = state.roster.map(merged);
   }
   function nowLabel() {
     try {
@@ -136,7 +150,7 @@
   }
 
   function roomSVG() {
-    var slots = slotsFor(state.roster.length);
+    var slots = slotsFor(state.view.length);
     var s = '<svg class="jv-svg" viewBox="0 0 1000 750" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
     s += '<defs>'
       + '<radialGradient id="jvFloor" cx="50%" cy="48%" r="58%">'
@@ -168,7 +182,7 @@
     s += crownSVG(500, 366, 1.7);
 
     /* المكاتب من الخلف للأمام */
-    var order = state.roster.map(function (a, i) { return { a: a, p: slots[i] || [500, 400] }; })
+    var order = state.view.map(function (a, i) { return { a: a, p: slots[i] || [500, 400] }; })
       .sort(function (x, y) { return x.p[1] - y.p[1]; });
     order.forEach(function (o) {
       s += deskSVG(o.p[0], o.p[1]);
@@ -179,8 +193,8 @@
   }
 
   function chipsHTML() {
-    var slots = slotsFor(state.roster.length);
-    return state.roster.map(function (a, i) {
+    var slots = slotsFor(state.view.length);
+    return state.view.map(function (a, i) {
       var p = slots[i] || [500, 380];
       var s = st(a);
       var dim = state.tab !== 'overview' && a.team !== state.tab;
@@ -204,8 +218,8 @@
 
   /* ---------- الهيدر والتابات ---------- */
   function renderHead() {
-    var total = state.roster.length;
-    var working = state.roster.filter(function (a) { return a.state === 'working'; }).length;
+    var total = state.view.length;
+    var working = state.view.filter(function (a) { return a.state === 'working'; }).length;
     document.getElementById('jv-stats').innerHTML =
       '<span class="jv-stat"><b>' + total + '</b> وكلاء</span>'
       + '<span class="jv-stat"><i class="jv-dot-live"></i><b>' + working + '</b> شغالين دلوقتي</span>';
@@ -218,7 +232,7 @@
 
   /* ---------- الكروت ---------- */
   function cardsHTML() {
-    var list = state.roster.filter(function (a) { return state.tab === 'overview' || a.team === state.tab; });
+    var list = state.view.filter(function (a) { return state.tab === 'overview' || a.team === state.tab; });
     if (!list.length) {
       return '<p class="jv-empty">مفيش وكلاء في القسم ده لسه. اضغط «＋ وكيل جديد» وضيف واحد.</p>';
     }
@@ -481,8 +495,124 @@
     }
   }
 
+
+  /* ---------- آخر التحديثات ---------- */
+  function stripJson(body) {
+    return String(body || '').replace(/```json[\s\S]*?```/g, '').trim();
+  }
+  function jsonBlocks(body) {
+    var out = [], re = /```json\s*([\s\S]*?)```/g, m;
+    while ((m = re.exec(String(body || '')))) {
+      try { out.push(JSON.parse(m[1])); } catch (e) {}
+    }
+    return out;
+  }
+  function mdHtml(t) {
+    var h = esc(t);
+    h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+    h = h.replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+    return h;
+  }
+  function fmtWhen(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var now = new Date();
+    var t = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return t;
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' · ' + t;
+  }
+
+  function renderFeed() {
+    var host = document.getElementById('jv-feed');
+    if (!host) return;
+    var items = state.feed.items || [];
+    var head = '<div class="jv-feed-head"><h2 class="jv-h2">آخر التحديثات</h2>'
+      + '<button type="button" class="jv-refresh" id="jv-refresh">' + (state.feed.busy ? 'بيحدّث…' : 'حدّث') + '</button></div>';
+    var status = '';
+    if (state.feed.error) status = '<p class="jv-hint">' + esc(state.feed.error) + '</p>';
+    else if (state.feed.at) status = '<p class="jv-hint">آخر سحب من السيرفر: ' + esc(fmtWhen(state.feed.at)) + '</p>';
+    var body;
+    if (!items.length) {
+      body = '<p class="jv-empty">' + (state.feed.busy ? 'بيجيب التحديثات…' : 'لسه مفيش تحديثات.') + '</p>';
+    } else {
+      body = items.map(function (it) {
+        var txt = stripJson(it.body);
+        var changed = jsonBlocks(it.body).length > 0;
+        return '<article class="jv-feed-item">'
+          + '<div class="jv-feed-top"><span class="jv-feed-time">' + esc(fmtWhen(it.created_at)) + '</span>'
+          + (changed ? '<span class="jv-feed-tag">حدّث الحالات</span>' : '')
+          + '</div><div class="jv-feed-body">' + mdHtml(txt) + '</div></article>';
+      }).join('');
+    }
+    host.innerHTML = head + status + body;
+    var btn = document.getElementById('jv-refresh');
+    if (btn) btn.addEventListener('click', function () { loadFeed(true); });
+  }
+
+  function applyLive(items) {
+    var live = {};
+    items.slice().reverse().forEach(function (it) {
+      jsonBlocks(it.body).forEach(function (blk) {
+        (blk.agents || []).forEach(function (a) {
+          if (!a || !a.id) return;
+          var prev = live[a.id] || {};
+          live[a.id] = {
+            state: a.state || prev.state,
+            note: (a.note != null ? a.note : prev.note)
+          };
+        });
+      });
+    });
+    state.live = live;
+    refreshView();
+    renderHead();
+    renderRoom();
+    renderCards();
+  }
+
+  function loadFeed(force) {
+    if (!FEED || !FEED.owner || !FEED.repo || !FEED.issue) return;
+    if (state.feed.busy) return;
+    state.feed.busy = true;
+    renderFeed();
+    var url = 'https://api.github.com/repos/' + FEED.owner + '/' + FEED.repo + '/issues/' + FEED.issue + '/comments?per_page=100';
+    var headers = { 'Accept': 'application/vnd.github+json' };
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(LS_FEED) || 'null'); } catch (e) {}
+    if (!force && cached && cached.etag) headers['If-None-Match'] = cached.etag;
+    fetch(url, { headers: headers }).then(function (r) {
+      if (r.status === 304 && cached) return null;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var etag = r.headers.get('ETag');
+      return r.json().then(function (data) { return { data: data, etag: etag }; });
+    }).then(function (res) {
+      if (res) {
+        state.feed.items = res.data.filter(function (c) { return !c.pull_request; });
+        state.feed.at = new Date().toISOString();
+        try {
+          localStorage.setItem(LS_FEED, JSON.stringify({ etag: res.etag, items: state.feed.items, at: state.feed.at }));
+        } catch (e) {}
+      } else if (cached) {
+        state.feed.items = cached.items || [];
+        state.feed.at = cached.at || null;
+      }
+      state.feed.error = '';
+      state.feed.busy = false;
+      applyLive(state.feed.items);
+      renderFeed();
+    }).catch(function () {
+      state.feed.busy = false;
+      state.feed.error = 'مش قادر أجيب التحديثات دلوقتي — معروض آخر نسخة محفوظة.';
+      renderFeed();
+    });
+  }
+
   /* ---------- الأحداث ---------- */
   function renderAll() {
+    refreshView();
+    var fh = document.getElementById('jv-feed');
+    if (fh) fh.hidden = state.tab !== 'overview';
     renderHead();
     renderRoom();
     renderCards();
@@ -526,7 +656,18 @@
   /* ---------- إقلاع ---------- */
   state.roster = loadRoster();
   state.log = loadLog();
+  try {
+    var cachedFeed = JSON.parse(localStorage.getItem(LS_FEED) || 'null');
+    if (cachedFeed && cachedFeed.items) {
+      state.feed.items = cachedFeed.items;
+      state.feed.at = cachedFeed.at || null;
+    }
+  } catch (e) {}
   var hashTab = (location.hash || '').replace('#', '');
   if (TABS.some(function (t) { return t.id === hashTab; })) state.tab = hashTab;
   renderAll();
+  renderFeed();
+  loadFeed(false);
+  setInterval(function () { if (!document.hidden) loadFeed(false); }, 90000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) loadFeed(false); });
 })();
