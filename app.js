@@ -353,6 +353,7 @@
       }
       saveRoster();
       closeEditor();
+      refreshView();
       renderHead(); renderRoom(); renderCards();
     });
 
@@ -369,6 +370,7 @@
         state.roster = state.roster.filter(function (x) { return x.id !== state.editing.id; });
         state.selected = null;
         saveRoster();
+        refreshView();
         closeEditor();
         renderHead(); renderRoom(); renderCards();
       });
