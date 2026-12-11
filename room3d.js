@@ -224,6 +224,7 @@ window.JV3D = (function () {
     var room = document.getElementById('jv-room');
     if (!room) return;
     if (!enabled && !init(room)) return;
+    if (canvas && canvas.parentNode !== room) { room.insertBefore(canvas, room.firstChild); }
     var svg = room.querySelector('.jv-svg');
     if (svg && !svg.dataset.hidden3d) {
       /* منخفيش الرسمة غير لما نتأكد إن الـ 3D بيرسم فعلاً */
