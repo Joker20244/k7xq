@@ -29,9 +29,12 @@ window.JV3D = (function () {
     var g = new THREE.Group();
 
     g.add(new THREE.AmbientLight(0xffffff, 0.85));
-    var d = new THREE.DirectionalLight(0xfff2d0, 1.4);
+    var d = new THREE.DirectionalLight(0xfff2d0, 1.5);
     d.position.set(4, 8, 5);
     g.add(d);
+    var rim = new THREE.DirectionalLight(0xe6bd63, 0.85);
+    rim.position.set(-5, 3.5, -6);
+    g.add(rim);
 
     var floor = new THREE.Mesh(
       new THREE.PlaneGeometry(13.0, 13.0),
@@ -40,36 +43,41 @@ window.JV3D = (function () {
     floor.rotation.x = -Math.PI / 2;
     g.add(floor);
 
-    var grid = new THREE.GridHelper(12.0, 12, 0x4a3a18, 0x2a2418);
+    var grid = new THREE.GridHelper(13.0, 13, 0x6b5220, 0x3a2f18);
     grid.position.y = 0.006;
     grid.material.transparent = true;
-    grid.material.opacity = 0.75;
+    grid.material.opacity = 0.95;
     g.add(grid);
 
     var goldMat = new THREE.MeshLambertMaterial({ color: 0xe3b95c, emissive: 0x2a1f05 });
+    var brightGold = new THREE.MeshBasicMaterial({ color: 0xf7dfa2 });
 
     var base = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.15, 0.14, 28), new THREE.MeshLambertMaterial({ color: 0x1b2130 }));
     base.position.y = 0.07;
     g.add(base);
-    var rim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.035, 8, 40), goldMat);
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = 0.15;
-    g.add(rim);
+    var ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.045, 8, 44), brightGold);
+    ring2.rotation.x = Math.PI / 2;
+    ring2.position.y = 0.16;
+    g.add(ring2);
+    var inner = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.06, 26), new THREE.MeshBasicMaterial({ color: 0x2a2210 }));
+    inner.position.y = 0.17;
+    g.add(inner);
 
     var crown = new THREE.Group();
-    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.26, 14), goldMat);
-    band.position.y = 0.13;
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.3, 14), brightGold);
+    band.position.y = 0.15;
     crown.add(band);
     for (var k = 0; k < 5; k++) {
-      var spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 4), goldMat);
+      var spike = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 4), brightGold);
       var aa = (Math.PI * 2 * k) / 5;
       spike.position.set(Math.cos(aa) * 0.34, 0.47, Math.sin(aa) * 0.34);
       crown.add(spike);
     }
-    var glow = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf7e3a8 }));
-    glow.position.y = 0.02;
+    var glow = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
+    glow.position.y = 0.0;
     crown.add(glow);
-    crown.position.set(0, 0.16, 0);
+    crown.position.set(0, 0.22, 0);
+    crown.scale.set(1.25, 1.25, 1.25);
     g.add(crown);
 
     deskLayer = new THREE.Group();
@@ -81,8 +89,8 @@ window.JV3D = (function () {
 
   function layout(n) {
     n = Math.max(1, n);
-    var rx = n > 8 ? 5.4 : 4.9;
-    var rz = n > 8 ? 2.9 : 2.6;
+    var rx = n > 8 ? 5.9 : 5.5;
+    var rz = n > 8 ? 3.6 : 3.4;
     var pts = [];
     for (var i = 0; i < n; i++) {
       var a = -Math.PI / 2 + i * (Math.PI * 2 / n);
@@ -95,10 +103,11 @@ window.JV3D = (function () {
     while (deskLayer.children.length) deskLayer.remove(deskLayer.children[0]);
 
     var L = layout(list.length);
-    var bodyMat = new THREE.MeshLambertMaterial({ color: 0x1a2233 });
-    var topMat = new THREE.MeshLambertMaterial({ color: 0x3b2f1a });
+    var bodyMat = new THREE.MeshLambertMaterial({ color: 0x101826 });
+    var topMat = new THREE.MeshLambertMaterial({ color: 0x54401d });
     var screenMat = new THREE.MeshLambertMaterial({ color: 0x0b1220 });
     var goldMat = new THREE.MeshLambertMaterial({ color: 0xe3b95c, emissive: 0x2a1f05 });
+    var brightGold = new THREE.MeshBasicMaterial({ color: 0xf7dfa2 });
     var chairMat = new THREE.MeshLambertMaterial({ color: 0x222c42 });
 
     L.pts.forEach(function (p, i) {
@@ -115,9 +124,12 @@ window.JV3D = (function () {
       top.position.y = 0.78;
       desk.add(top);
 
-      var lip = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.035, 0.08), goldMat);
-      lip.position.set(0, 0.86, 0.44);
+      var lip = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.05, 0.07), brightGold);
+      lip.position.set(0, 0.87, 0.44);
       desk.add(lip);
+      var lip2 = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.05, 0.07), goldMat);
+      lip2.position.set(0, 0.87, -0.44);
+      desk.add(lip2);
 
       var frame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.53, 0.06), goldMat);
       frame.position.set(0, 1.12, -0.2);
@@ -125,6 +137,21 @@ window.JV3D = (function () {
       var screen = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.47, 0.04), screenMat);
       screen.position.set(0, 1.12, -0.16);
       desk.add(screen);
+
+      /* الوكيل: جسم + راس، فاتحين عشان يبانوا على الأرضية */
+      var bodyCol = a.state === 'working' ? 0xf0e2bd : (a.state === 'done' ? 0xd7f0dd : 0xe4e9f2);
+      var person = new THREE.Group();
+      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.5, 10), new THREE.MeshLambertMaterial({ color: bodyCol }));
+      torso.position.y = 1.06;
+      person.add(torso);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 10), new THREE.MeshLambertMaterial({ color: 0xfff2d8, emissive: 0x3a3222 }));
+      head.position.y = 1.44;
+      person.add(head);
+      var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 10), brightGold);
+      collar.position.y = 1.3;
+      person.add(collar);
+      person.position.set(0, 0, 0.62);
+      desk.add(person);
 
       var dot = new THREE.Mesh(
         new THREE.CircleGeometry(0.07, 10),
@@ -157,9 +184,9 @@ window.JV3D = (function () {
     renderer.setSize(w, h, true);
     if (canvas) { canvas.style.width = '100%'; canvas.style.height = '100%'; }
     var aspect = w / h;
-    var fitW = Math.max(L.width, L.depth * 1.9);
-    var vH = Math.max(7.5, fitW / Math.max(aspect, 0.4) * 0.42);
-    var vW = vH * aspect;
+    var vW = L.width * 1.04;
+    var vH = vW / aspect;
+    if (vH < L.depth * 1.12) { vH = L.depth * 1.12; vW = vH * aspect; }
     camera.left = -vW / 2; camera.right = vW / 2;
     camera.top = vH / 2; camera.bottom = -vH / 2;
     camera.updateProjectionMatrix();
