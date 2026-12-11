@@ -38,12 +38,12 @@ window.JV3D = (function () {
 
     var floor = new THREE.Mesh(
       new THREE.PlaneGeometry(13.0, 13.0),
-      new THREE.MeshLambertMaterial({ color: 0x0f1520 })
+      new THREE.MeshLambertMaterial({ color: 0x171310 })
     );
     floor.rotation.x = -Math.PI / 2;
     g.add(floor);
 
-    var grid = new THREE.GridHelper(13.0, 13, 0x6b5220, 0x3a2f18);
+    var grid = new THREE.GridHelper(13.0, 13, 0x8a6a26, 0x4a3a1c);
     grid.position.y = 0.006;
     grid.material.transparent = true;
     grid.material.opacity = 0.95;
@@ -142,11 +142,11 @@ window.JV3D = (function () {
       var stand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.22, 0.09), bodyMat);
       stand.position.set(0, 0.97, -0.18);
       desk.add(stand);
-      var frame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.62, 0.07), brightGold);
+      var frame = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.54, 0.07), brightGold);
       frame.position.set(0, 1.36, -0.18);
       frame.rotation.x = -0.12;
       desk.add(frame);
-      var screen = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.54, 0.04), screenMat);
+      var screen = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.46, 0.04), screenMat);
       screen.position.set(0, 1.36, -0.13);
       screen.rotation.x = -0.12;
       desk.add(screen);
@@ -154,18 +154,18 @@ window.JV3D = (function () {
       /* الوكيل: جسم + راس، فاتحين عشان يبانوا على الأرضية */
       var bodyCol = a.state === 'working' ? 0xf7e6b8 : (a.state === 'done' ? 0xd6f5de : 0xe8eef8);
       var person = new THREE.Group();
-      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.62, 12), new THREE.MeshLambertMaterial({ color: bodyCol, emissive: 0x2b2618 }));
-      torso.position.y = 1.12;
+      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.72, 12), new THREE.MeshLambertMaterial({ color: bodyCol, emissive: 0x2b2618 }));
+      torso.position.y = 1.18;
       person.add(torso);
-      var shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), new THREE.MeshLambertMaterial({ color: bodyCol, emissive: 0x2b2618 }));
-      shoulders.position.y = 1.4;
+      var shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 8), new THREE.MeshLambertMaterial({ color: bodyCol, emissive: 0x2b2618 }));
+      shoulders.position.y = 1.5;
       shoulders.scale.set(1, 0.55, 1);
       person.add(shoulders);
-      var head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), new THREE.MeshLambertMaterial({ color: 0xfff4de, emissive: 0x4a3f26 }));
-      head.position.y = 1.66;
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), new THREE.MeshLambertMaterial({ color: 0xfff4de, emissive: 0x4a3f26 }));
+      head.position.y = 1.83;
       person.add(head);
-      var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), brightGold);
-      collar.position.y = 1.44;
+      var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.07, 12), brightGold);
+      collar.position.y = 1.54;
       person.add(collar);
       person.position.set(0, 0, 0.55);
       desk.add(person);
@@ -211,7 +211,7 @@ window.JV3D = (function () {
     var minX = 9e9, maxX = -9e9, minY = 9e9, maxY = -9e9;
     var v = new THREE.Vector3();
     L.pts.forEach(function (p) {
-      [0.0, 1.6].forEach(function (yy) {
+      [0.0, 2.0].forEach(function (yy) {
         v.set(p[0], yy, p[1]).project(camera);
         if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
         if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
