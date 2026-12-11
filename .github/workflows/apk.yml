@@ -20,9 +20,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Localize the web app into one asset file
         run: |
@@ -72,6 +72,8 @@ jobs:
       - name: Write the Android project
         run: |
           set -e
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" | head -5
           mkdir -p android/app/src/main/java/com/jokercompany/app android/app/src/main/res/values
           cat > android/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -196,6 +198,7 @@ jobs:
             }
           }
           EOF
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
           sed -i 's/^          //' android/settings.gradle android/build.gradle android/gradle.properties android/app/build.gradle android/app/src/main/AndroidManifest.xml android/app/src/main/res/values/strings.xml android/app/src/main/res/values/styles.xml android/app/src/main/java/com/jokercompany/app/MainActivity.java
           find android -type f | sort
 
