@@ -116,41 +116,58 @@ window.JV3D = (function () {
       desk.position.set(p[0], 0, p[1]);
       desk.rotation.y = Math.atan2(-p[0], -p[1]);
 
-      var body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.44, 0.9), bodyMat);
-      body.position.y = 0.22;
+      var body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.26, 0.9), bodyMat);
+      body.position.y = 0.62;
       desk.add(body);
 
-      var top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.9), topMat);
-      top.position.y = 0.78;
+      /* رجلين ظاهرين عشان المكتب يبان مكتب */
+      [[-1.05, 0.32], [1.05, 0.32], [-1.05, -0.32], [1.05, -0.32]].forEach(function (q) {
+        var leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), bodyMat);
+        leg.position.set(q[0], 0.25, q[1]);
+        desk.add(leg);
+      });
+
+      var top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.9), topMat);
+      top.position.y = 0.81;
       desk.add(top);
 
-      var lip = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.05, 0.07), brightGold);
-      lip.position.set(0, 0.87, 0.44);
+      var lip = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.06, 0.08), brightGold);
+      lip.position.set(0, 0.83, 0.44);
       desk.add(lip);
-      var lip2 = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.05, 0.07), goldMat);
-      lip2.position.set(0, 0.87, -0.44);
+      var lip2 = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.06, 0.08), goldMat);
+      lip2.position.set(0, 0.83, -0.44);
       desk.add(lip2);
 
-      var frame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.53, 0.06), goldMat);
-      frame.position.set(0, 1.12, -0.2);
+      /* شاشة واقفة على المكتب */
+      var stand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.22, 0.09), bodyMat);
+      stand.position.set(0, 0.97, -0.18);
+      desk.add(stand);
+      var frame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.62, 0.07), brightGold);
+      frame.position.set(0, 1.36, -0.18);
+      frame.rotation.x = -0.12;
       desk.add(frame);
-      var screen = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.47, 0.04), screenMat);
-      screen.position.set(0, 1.12, -0.16);
+      var screen = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.54, 0.04), screenMat);
+      screen.position.set(0, 1.36, -0.13);
+      screen.rotation.x = -0.12;
       desk.add(screen);
 
       /* الوكيل: جسم + راس، فاتحين عشان يبانوا على الأرضية */
-      var bodyCol = a.state === 'working' ? 0xf0e2bd : (a.state === 'done' ? 0xd7f0dd : 0xe4e9f2);
+      var bodyCol = a.state === 'working' ? 0xf7e6b8 : (a.state === 'done' ? 0xd6f5de : 0xe8eef8);
       var person = new THREE.Group();
-      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.5, 10), new THREE.MeshLambertMaterial({ color: bodyCol }));
-      torso.position.y = 1.06;
+      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.62, 12), new THREE.MeshLambertMaterial({ color: bodyCol, emissive: 0x2b2618 }));
+      torso.position.y = 1.12;
       person.add(torso);
-      var head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 10), new THREE.MeshLambertMaterial({ color: 0xfff2d8, emissive: 0x3a3222 }));
-      head.position.y = 1.44;
+      var shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), new THREE.MeshLambertMaterial({ color: bodyCol, emissive: 0x2b2618 }));
+      shoulders.position.y = 1.4;
+      shoulders.scale.set(1, 0.55, 1);
+      person.add(shoulders);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), new THREE.MeshLambertMaterial({ color: 0xfff4de, emissive: 0x4a3f26 }));
+      head.position.y = 1.66;
       person.add(head);
-      var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 10), brightGold);
-      collar.position.y = 1.3;
+      var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), brightGold);
+      collar.position.y = 1.44;
       person.add(collar);
-      person.position.set(0, 0, 0.62);
+      person.position.set(0, 0, 0.55);
       desk.add(person);
 
       var dot = new THREE.Mesh(
@@ -177,21 +194,41 @@ window.JV3D = (function () {
   }
 
   function size(L) {
-    if (!host || !renderer) return;
-    var w = host.clientWidth || 320;
-    var h = host.clientHeight || 220;
+    if (!host || !renderer || !L) return false;
+    var w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return false;
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h, true);
     if (canvas) { canvas.style.width = '100%'; canvas.style.height = '100%'; }
+
     var aspect = w / h;
-    var vW = L.width * 1.04;
+
+    camera.left = -1; camera.right = 1; camera.top = 1; camera.bottom = -1;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    var minX = 9e9, maxX = -9e9, minY = 9e9, maxY = -9e9;
+    var v = new THREE.Vector3();
+    L.pts.forEach(function (p) {
+      [0.0, 1.6].forEach(function (yy) {
+        v.set(p[0], yy, p[1]).project(camera);
+        if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+        if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+      });
+    });
+    var projW = (maxX - minX) || 1, projH = (maxY - minY) || 1;
+
+    var vW = projW * 1.2;
     var vH = vW / aspect;
-    if (vH < L.depth * 1.12) { vH = L.depth * 1.12; vW = vH * aspect; }
+    if (vH < projH * 1.1) { vH = projH * 1.1; vW = vH * aspect; }
+
     camera.left = -vW / 2; camera.right = vW / 2;
     camera.top = vH / 2; camera.bottom = -vH / 2;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     dbg.size = { w: w, h: h, vW: +vW.toFixed(2), vH: +vH.toFixed(2) };
+    return true;
   }
 
   function init(el) {
