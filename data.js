@@ -20,6 +20,12 @@ window.JOKER_TEAM = {
     name: 'شركة جوكر',
     tagline: 'فريقك كله في أوضة واحدة'
   },
+  /* مصدر التحديثات الحية: مستودع جيت هب + رقم الـ issue */
+  feed: {
+    owner: 'Joker20244',
+    repo: 'joker-company',
+    issue: 1
+  },
   agents: [
     {
       id: 'manager',
