@@ -1,0 +1,259 @@
+/* =========================================================
+   شركة جوكر — أوضة 3D حقيقية بـ Three.js
+   خفيفة على الموبايل: مفيش ظلال، عدد مضلعات قليل،
+   سقف لـ devicePixelRatio، وتتوقف لما التاب يختفي.
+   ========================================================= */
+window.JV3D = (function () {
+  var COLORS = { working: 0xe6bd63, ready: 0x9aa3ad, done: 0x49d98a };
+  var renderer, scene, camera, host, canvas;
+  var nodes = {};       // id -> {group, body, ring, dim}
+  var order = [];
+  var raf = null;
+  var t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  var frames = 0, acc = 0, fps = 0;
+  var enabled = false;
+
+  function hasWebGL() {
+    try {
+      var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) { return false; }
+  }
+
+  function size() {
+    if (!host || !renderer) return;
+    var w = host.clientWidth || 320;
+    var h = host.clientHeight || 240;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(w, h, false);
+    var aspect = w / h;
+    var vH = 8.4, vW = vH * aspect;
+    camera.left = -vW / 2; camera.right = vW / 2;
+    camera.top = vH / 2; camera.bottom = -vH / 2;
+    camera.updateProjectionMatrix();
+  }
+
+  function init(el) {
+    if (enabled || !hasWebGL()) return false;
+    host = el;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: true });
+    } catch (e) { return false; }
+    renderer.domElement.className = 'jv-canvas';
+    el.appendChild(renderer.domElement);
+    canvas = renderer.domElement;
+
+    scene = new THREE.Scene();
+    camera = new THREE.OrthographicCamera(-5, 5, 4, -4, 0.1, 100);
+    camera.position.set(11, 10.5, 11);
+    camera.lookAt(0, 0.2, 0);
+
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x0a0c10, 1.15));
+    var d = new THREE.DirectionalLight(0xfff0d0, 0.55);
+    d.position.set(6, 12, 4);
+    scene.add(d);
+
+    // الأرضية
+    var floor = new THREE.Mesh(
+      new THREE.BoxGeometry(13, 0.5, 10),
+      new THREE.MeshLambertMaterial({ color: 0x0e1116 })
+    );
+    floor.position.y = -0.25;
+    scene.add(floor);
+
+    var grid = new THREE.GridHelper(13, 13, 0x1d232c, 0x141a21);
+    grid.position.y = 0.011;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.55;
+    scene.add(grid);
+
+    // منصة المدير في النص
+    var plat = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.75, 0.34, 24),
+      new THREE.MeshLambertMaterial({ color: 0x1a1f27 })
+    );
+    plat.position.set(0, 0.17, 0);
+    scene.add(plat);
+
+    var crown = new THREE.Mesh(
+      new THREE.ConeGeometry(0.42, 0.5, 5),
+      new THREE.MeshLambertMaterial({ color: 0xe3b95c, emissive: 0x3a2a06 })
+    );
+    crown.position.set(0, 1.42, 0);
+    scene.add(crown);
+    nodes.__crown = crown;
+
+    enabled = true;
+    size();
+    window.addEventListener('resize', size);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stop(); else start();
+    });
+    start();
+    return true;
+  }
+
+  function makeAgent(a, i, total) {
+    var g = new THREE.Group();
+    var ang = (Math.PI * 2 * i) / total - Math.PI / 2;
+    var rx = 4.35, rz = 3.05;
+    g.position.set(Math.cos(ang) * rx, 0, Math.sin(ang) * rz);
+    g.rotation.y = -ang;
+
+    var desk = new THREE.Mesh(
+      new THREE.BoxGeometry(2.0, 0.14, 0.95),
+      new THREE.MeshLambertMaterial({ color: 0x171b21 })
+    );
+    desk.position.set(0, 0.72, 0);
+    g.add(desk);
+
+    var legMat = new THREE.MeshLambertMaterial({ color: 0x0b0e12 });
+    [-0.85, 0.85].forEach(function (x) {
+      var leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.1), legMat);
+      leg.position.set(x, 0.36, 0);
+      g.add(leg);
+    });
+
+    var body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.34, 0.62, 10),
+      new THREE.MeshLambertMaterial({ color: COLORS[a.state] || COLORS.ready })
+    );
+    body.position.set(0, 1.15, 0.02);
+    g.add(body);
+
+    var head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 10, 8),
+      new THREE.MeshLambertMaterial({ color: 0x1b2028 })
+    );
+    head.position.set(0, 1.6, 0.02);
+    g.add(head);
+
+    var ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.045, 6, 22),
+      new THREE.MeshBasicMaterial({ color: COLORS[a.state] || COLORS.ready, transparent: true, opacity: 0.95 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.02, 0.02);
+    g.add(ring);
+
+    scene.add(g);
+    return { group: g, body: body, ring: ring, head: head, id: a.id, phase: i * 0.9 };
+  }
+
+  function update(list, tab, selected) {
+    if (!enabled) return null;
+    var ids = list.map(function (a) { return a.id; }).join(',');
+    if (ids !== order.join(',')) {
+      Object.keys(nodes).forEach(function (k) {
+        if (k !== '__crown' && nodes[k]) { scene.remove(nodes[k].group); }
+      });
+      nodes = { __crown: nodes.__crown };
+      order = [];
+      list.forEach(function (a, i) {
+        nodes[a.id] = makeAgent(a, i, list.length);
+        order.push(a.id);
+      });
+    }
+
+    var out = [];
+    list.forEach(function (a) {
+      var n = nodes[a.id];
+      if (!n) return;
+      var c = COLORS[a.state] || COLORS.ready;
+      n.body.material.color.setHex(c);
+      n.ring.material.color.setHex(c);
+      var dimmed = (a.dimmed !== undefined) ? a.dimmed : (tab !== 'overview' && a.team !== tab);
+      n.body.material.opacity = dimmed ? 0.32 : 1;
+      n.body.material.transparent = dimmed;
+      n.ring.material.opacity = dimmed ? 0.2 : 0.95;
+      n.sel = (a.sel !== undefined) ? a.sel : (selected === a.id);
+      n.working = (a.state === 'working');
+
+      var v = n.group.position.clone();
+      v.y += 1.05;
+      v.project(camera);
+      out.push({ id: a.id, left: (v.x + 1) / 2 * 100, top: (1 - v.y) / 2 * 100 });
+    });
+    return out;
+  }
+
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    var t = (now - t0) / 1000;
+    order.forEach(function (id) {
+      var n = nodes[id];
+      if (!n) return;
+      var bob = Math.sin(t * 1.1 + n.phase) * (n.working ? 0.05 : 0.02);
+      n.body.position.y = 1.15 + bob;
+      n.head.position.y = 1.6 + bob;
+      var pulse = n.working ? 1 + Math.sin(t * 2.4 + n.phase) * 0.06 : 1;
+      var sel = n.sel ? 1.22 : 1;
+      n.ring.scale.setScalar(pulse * sel);
+      n.ring.rotation.z = t * 0.6;
+    });
+    if (nodes.__crown) {
+      nodes.__crown.rotation.y = t * 0.5;
+      nodes.__crown.position.y = 1.42 + Math.sin(t * 1.4) * 0.03;
+    }
+    renderer.render(scene, camera);
+
+    acc += 16.7;
+    frames++;
+    if (frames % 30 === 0) { window.__jvFrames = frames; window.__jvFps = fps; }
+  }
+
+  function start() {
+    if (!enabled || raf) return;
+    raf = requestAnimationFrame(loop);
+  }
+  function stop() {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+  }
+
+  /* ت sync: تتنادى بعد كل رسم للأوضة من app.js */
+  function frameDrawn() {
+    try {
+      var gl = renderer.getContext();
+      var px = new Uint8Array(4);
+      gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), Math.floor(gl.drawingBufferHeight / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px[3] > 0;
+    } catch (e) { return false; }
+  }
+
+  function sync() {
+    var room = document.getElementById('jv-room');
+    if (!room) return;
+    if (!enabled && !init(room)) return;
+    var svg = room.querySelector('.jv-svg');
+    if (svg && !svg.dataset.hidden3d) {
+      /* منخفيش الرسمة غير لما نتأكد إن الـ 3D بيرسم فعلاً */
+      setTimeout(function () {
+        if (frameDrawn()) { svg.style.display = 'none'; svg.dataset.hidden3d = '1'; }
+        else { stop(); enabled = false; if (canvas) canvas.style.display = 'none'; svg.style.display = ''; }
+      }, 700);
+    }
+    var chips = [].slice.call(room.querySelectorAll('.jv-agent'));
+    if (!chips.length) return;
+    var list = chips.map(function (b) {
+      var d = b.querySelector('.jv-disc');
+      return {
+        id: b.getAttribute('data-id'),
+        state: (d && d.getAttribute('data-state')) || 'ready',
+        dimmed: b.classList.contains('is-dim'),
+        sel: b.classList.contains('is-sel')
+      };
+    });
+    var pos = update(list, 'overview', null);
+    if (!pos) return;
+    var byId = {};
+    pos.forEach(function (p) { byId[p.id] = p; });
+    chips.forEach(function (b) {
+      var p = byId[b.getAttribute('data-id')];
+      if (!p) return;
+      b.style.left = p.left + '%';
+      b.style.top = p.top + '%';
+    });
+  }
+
+  return { init: init, sync: sync, update: update, resize: size, isOn: function () { return enabled; }, stop: stop, start: start };
+})();
