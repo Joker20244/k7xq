@@ -1,6 +1,7 @@
-/* شركة جوكر — service worker
-   بيخزّن كل حاجة الصفحة محتاجاها عشان تفتح من غير نت. */
-var VERSION = 'joker-v6';
+/* شركة جوكر — service worker (نسخة التحديث)
+   بيخزّن كل حاجة الصفحة محتاجاها عشان تفتح من غير نت،
+   وبيجيب الصفحة من النت الأول عشان أي تحديث يوصل فورًا. */
+var VERSION = 'joker-v7';
 var CORE = [
   './',
   './index.html',
@@ -28,7 +29,12 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) { if (k !== VERSION) return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
+    }).then(function () { return self.clients.claim(); }).then(function () {
+      /* تحديث الصفحة مرة واحدة بعد الترقية عشان النسخة الجديدة تظهر فورًا */
+      return self.clients.matchAll({ type: 'window' }).then(function (cs) {
+        cs.forEach(function (c) { if (c.url && c.url.indexOf(location.origin) === 0) c.navigate(c.url).catch(function () {}); });
+      });
+    }).catch(function () {})
   );
 });
 
@@ -36,7 +42,6 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
-  /* الفيد لازم يفضل نت عشان يجيب الجديد؛ لو النت قطع نرجّع آخر حاجة متخزنة */
   var isFeed = url.hostname === 'api.github.com';
   if (isFeed) {
     e.respondWith(
@@ -45,6 +50,17 @@ self.addEventListener('fetch', function (e) {
         caches.open(VERSION).then(function (c) { c.put(req, copy); });
         return r;
       }).catch(function () { return caches.match(req); })
+    );
+    return;
+  }
+  /* الصفحة نفسها: النت الأول، والكاش لو النت قطع */
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req, { cache: 'reload' }).then(function (r) {
+        var copy = r.clone();
+        caches.open(VERSION).then(function (c) { c.put('./index.html', copy); });
+        return r;
+      }).catch(function () { return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); }); })
     );
     return;
   }
@@ -57,9 +73,7 @@ self.addEventListener('fetch', function (e) {
           caches.open(VERSION).then(function (c) { c.put(req, copy); });
         }
         return r;
-      }).catch(function () {
-        if (req.mode === 'navigate') return caches.match('./index.html');
-      });
+      }).catch(function () {});
     })
   );
 });
