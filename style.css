@@ -330,6 +330,45 @@ body {
 .jv-data { margin-top: 6px; }
 .jv-data p { font-size: 11px; color: var(--ink-3); margin: 0; line-height: 1.75; }
 
+/* ---------- التحديثات ---------- */
+.jv-feed { margin-top: 22px; }
+.jv-feed-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+
+.jv-refresh {
+  font-family: var(--f-body);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 189, 99, .4);
+  background: rgba(230, 189, 99, .08);
+  color: var(--gold-hi);
+  cursor: pointer;
+}
+
+.jv-feed-item {
+  position: relative;
+  padding: 10px 12px 11px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-inline-start: 2px solid rgba(230, 189, 99, .55);
+}
+
+.jv-feed-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.jv-feed-time { font-size: 10px; color: var(--gold); letter-spacing: .3px; }
+.jv-feed-tag {
+  font-size: 9.5px;
+  color: #bfe6cd;
+  background: rgba(73, 217, 138, .1);
+  border: 1px solid rgba(73, 217, 138, .25);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.jv-feed-body { font-size: 12px; line-height: 1.75; color: #d8d1c1; }
+.jv-feed-body strong { color: var(--gold-hi); font-weight: 600; }
+
 /* ---------- الكروت ---------- */
 .jv-cards-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 9px; }
 .jv-h2 { font-family: var(--f-display); font-weight: 400; font-size: 19px; margin: 0; color: #f4e7c6; }
