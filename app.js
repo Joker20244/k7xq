@@ -214,6 +214,7 @@
     legend.innerHTML = STATE_ORDER.map(function (k) {
       return '<span class="jv-lg"><i style="background:' + STATUS[k].color + '"></i>' + STATUS[k].label + '</span>';
     }).join('');
+    if (window.JV3D) { try { window.JV3D.sync(); } catch (e) {} }
   }
 
   /* ---------- الهيدر والتابات ---------- */
