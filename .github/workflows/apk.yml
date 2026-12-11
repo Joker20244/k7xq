@@ -1,0 +1,250 @@
+name: Build Joker APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Localize the web app into one asset file
+        run: |
+          mkdir -p android/app/src/main/assets
+          python3 - <<'PY'
+          import base64, re, urllib.request
+
+          BASE = 'https://joker20244.github.io/k7xq/'
+          UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36'}
+
+          def get(url, binary=False, headers=None):
+              req = urllib.request.Request(url, headers=headers or UA)
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  data = r.read()
+              return data if binary else data.decode('utf-8')
+
+          html = get(BASE + 'index.html')
+          css = get(BASE + 'style3.css?v=50')
+          three = get('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js')
+          room = get(BASE + 'room3d.js?v=36')
+          data = get(BASE + 'data.js?v=36')
+          app = get(BASE + 'app.js?v=42')
+
+          gcss = get('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Lalezar&display=swap')
+          for u in set(re.findall(r'url\((https://fonts\.gstatic\.com/[^)]+)\)', gcss)):
+              b = base64.b64encode(get(u, binary=True)).decode()
+              gcss = gcss.replace(u, 'data:font/woff2;base64,' + b)
+
+          html = re.sub(r'<link rel="manifest"[^>]*>\s*', '', html)
+          html = re.sub(r'<link rel="preconnect"[^>]*>\s*', '', html)
+          html = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>\s*', '', html)
+          html = re.sub(r'<link rel="stylesheet" href="style[^"]*">', '<style>' + gcss + css + '</style>', html)
+          html = re.sub(r'<script>if\("serviceWorker".*?</script>\s*', '', html, flags=re.S)
+          html = re.sub(r'<script src="[^"]*"></script>\s*', '', html)
+          inline = ('<script>' + three + '</script>\n<script>' + room + '</script>\n'
+                    + '<script>' + data + '</script>\n<script>' + app + '</script>\n')
+          html = html.replace('</body>', inline + '</body>')
+
+          ext = re.findall(r'(?:src|href)="(https?://[^"]+)"', html)
+          if ext:
+              raise SystemExit('external refs left: ' + str(ext[:5]))
+          with open('android/app/src/main/assets/index.html', 'w') as f:
+              f.write(html)
+          print('asset bytes', len(html))
+          PY
+
+      - name: Write the Android project
+        run: |
+          set -e
+          mkdir -p android/app/src/main/java/com/jokercompany/app android/app/src/main/res/values
+          cat > android/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'JokerCompany'
+          include ':app'
+          EOF
+          cat > android/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > android/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=false
+          EOF
+          cat > android/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.jokercompany.app'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.jokercompany.app'
+              minSdk 23
+              targetSdk 34
+              versionCode System.getenv('APK_VERSION_CODE') ? System.getenv('APK_VERSION_CODE').toInteger() : 1
+              versionName System.getenv('APK_VERSION_NAME') ?: '1.0.0'
+            }
+            signingConfigs {
+              release {
+                storeFile file('joker.jks')
+                storePassword System.getenv('KEYSTORE_PASS')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASS')
+              }
+            }
+            buildTypes {
+              release {
+                signingConfig signingConfigs.release
+                minifyEnabled false
+              }
+            }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+          }
+          EOF
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application
+              android:label="@string/app_name"
+              android:icon="@mipmap/ic_launcher"
+              android:theme="@style/AppTheme"
+              android:usesCleartextTraffic="false"
+              android:hardwareAccelerated="true">
+              <activity
+                android:name=".MainActivity"
+                android:exported="true"
+                android:configChanges="orientation|screenSize|keyboardHidden"
+                android:screenOrientation="portrait">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > android/app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <string name="app_name">شركة جوكر</string>
+          </resources>
+          EOF
+          cat > android/app/src/main/res/values/styles.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+              <item name="android:statusBarColor">#08090B</item>
+              <item name="android:navigationBarColor">#08090B</item>
+              <item name="android:windowBackground">#08090B</item>
+            </style>
+          </resources>
+          EOF
+          cat > android/app/src/main/java/com/jokercompany/app/MainActivity.java <<'EOF'
+          package com.jokercompany.app;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+            private WebView web;
+
+            @Override
+            protected void onCreate(Bundle saved) {
+              super.onCreate(saved);
+              web = new WebView(this);
+              WebSettings s = web.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setAllowFileAccess(true);
+              s.setAllowContentAccess(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              s.setCacheMode(WebSettings.LOAD_DEFAULT);
+              web.setWebViewClient(new WebViewClient());
+              web.setBackgroundColor(0xFF08090B);
+              web.loadUrl("file:///android_asset/index.html");
+              setContentView(web);
+            }
+
+            @Override
+            public void onBackPressed() {
+              if (web != null && web.canGoBack()) {
+                web.goBack();
+              } else {
+                super.onBackPressed();
+              }
+            }
+          }
+          EOF
+          sed -i 's/^          //' android/settings.gradle android/build.gradle android/gradle.properties android/app/build.gradle android/app/src/main/AndroidManifest.xml android/app/src/main/res/values/strings.xml android/app/src/main/res/values/styles.xml android/app/src/main/java/com/jokercompany/app/MainActivity.java
+          find android -type f | sort
+
+      - name: Launcher icons from the SVG
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d="${pair%%:*}"; px="${pair##*:}"
+            mkdir -p "android/app/src/main/res/mipmap-$d"
+            rsvg-convert -w "$px" -h "$px" icon.svg -o "android/app/src/main/res/mipmap-$d/ic_launcher.png"
+          done
+          file android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          set -e
+          echo "$KEYSTORE_B64" | base64 -d > android/app/joker.jks
+          ls -l android/app/joker.jks
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          APK_VERSION_CODE: ${{ github.run_number }}
+          APK_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Inspect the APK
+        run: |
+          set -e
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -l "$APK"
+          unzip -l "$APK" | grep -E 'assets/index.html|classes.dex|ic_launcher' | head -12
+          mkdir -p /tmp/apkx && unzip -o -q "$APK" assets/index.html -d /tmp/apkx
+          grep -c 'THREE' /tmp/apkx/assets/index.html
+          grep -c 'jv-card' /tmp/apkx/assets/index.html
+
+      - name: Publish the APK as a release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: شركة جوكر - إصدار ${{ github.run_number }}
+          body: |
+            تطبيق شركة جوكر، جاهز للتثبيت على الأندرويد.
+            نسخة ${{ github.run_number }} — الوكلاء والأوضة والتحديثات.
+          files: android/app/build/outputs/apk/release/app-release.apk
