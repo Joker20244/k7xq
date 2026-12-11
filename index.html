@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090b">
+<meta name="description" content="أوضة شركة جوكر: فريقك كله في مكان واحد — وكيل لكل شغلة، حالته، وأوامرك للمدير.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cpath d='M6 33 L6 13 L17 23 L24 7 L31 23 L42 13 L42 33 Z' fill='%23e3b95c'/%3E%3Crect x='5' y='33' width='38' height='6' rx='2' fill='%23e3b95c'/%3E%3C/svg%3E">
+<title>شركة جوكر — فريقك كله في أوضة واحدة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="jv-shell">
+
+  <header class="jv-head">
+    <div class="jv-brand">
+      <svg class="jv-crown" viewBox="0 0 48 44" aria-hidden="true">
+        <defs>
+          <linearGradient id="jvCrownGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f7e3a8"/>
+            <stop offset=".55" stop-color="#e3b95c"/>
+            <stop offset="1" stop-color="#a87c22"/>
+          </linearGradient>
+        </defs>
+        <path d="M6 33 L6 13 L17 23 L24 7 L31 23 L42 13 L42 33 Z" fill="url(#jvCrownGrad)"/>
+        <rect x="5" y="33" width="38" height="6" rx="2" fill="url(#jvCrownGrad)"/>
+        <circle cx="6" cy="11" r="2.6" fill="#f7e3a8"/>
+        <circle cx="24" cy="5" r="3" fill="#f7e3a8"/>
+        <circle cx="42" cy="11" r="2.6" fill="#f7e3a8"/>
+      </svg>
+      <div>
+        <h1 class="jv-title">شركة جوكر</h1>
+        <p class="jv-sub">فريقك كله في أوضة واحدة — كل وكيل وشغلته وحالته</p>
+      </div>
+    </div>
+    <div class="jv-stats" id="jv-stats"></div>
+  </header>
+
+  <nav class="jv-tabs" id="jv-tabs" role="tablist" aria-label="أقسام الشركة"></nav>
+
+  <section class="jv-editor" id="jv-editor" hidden aria-live="polite"></section>
+
+  <section class="jv-room-wrap" aria-label="أوضة الشركة">
+    <div class="jv-room" id="jv-room"></div>
+    <div class="jv-legend" id="jv-legend"></div>
+  </section>
+
+  <section id="jv-office"></section>
+
+  <section class="jv-cards-head">
+    <h2 class="jv-h2" id="jv-cards-title">الفريق</h2>
+    <button class="jv-add" id="jv-add" type="button">＋ وكيل جديد</button>
+  </section>
+
+  <section class="jv-cards" id="jv-cards"></section>
+
+  <footer class="jv-foot">
+    <p>فكرة وتنفيذ: الملك جوكر</p>
+    <p class="jv-foot-dim">التعديلات بتتحفظ على الموبايل. الفريق الأصلي في ملف <bdi>data.js</bdi>.</p>
+  </footer>
+
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
