@@ -27,7 +27,8 @@ window.JV3D = (function () {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h, false);
     var aspect = w / h;
-    var vH = 10.2, vW = vH * aspect;
+    var grow = Math.max(0, (order.length || 8) - 8);
+    var vH = 11.0 + grow * 0.75, vW = vH * aspect;
     camera.left = -vW / 2; camera.right = vW / 2;
     camera.top = vH / 2; camera.bottom = -vH / 2;
     camera.updateProjectionMatrix();
@@ -139,22 +140,26 @@ window.JV3D = (function () {
   function makeAgent(a, i, total) {
     var g = new THREE.Group();
     var ang = (Math.PI * 2 * i) / total - Math.PI / 2;
-    var rx = 4.35, rz = 3.05;
-    g.position.set(Math.cos(ang) * rx, 0, Math.sin(ang) * rz);
+    var grow = Math.max(0, total - 8);
+    var rx = 5.0 + grow * 0.46;
+    var rz = 3.6 + grow * 0.34;
+    /* كسر التزاحم: الصفوف الفردية تطلع شوية لبرّه في العمق */
+    var stagger = (i % 2 === 0) ? 1 : 1.1;
+    g.position.set(Math.cos(ang) * rx * stagger, 0, Math.sin(ang) * rz * stagger);
     g.rotation.y = -ang;
 
     var sideMat = new THREE.MeshLambertMaterial({ color: 0x232b35 });
     var topMat = new THREE.MeshLambertMaterial({ color: 0x3c4655 });
-    addShadow(g, 3.1, 2.2, 0.012);
+    addShadow(g, 2.5, 1.9, 0.012);
     var desk = new THREE.Mesh(
-      new THREE.BoxGeometry(2.0, 0.14, 0.95),
+      new THREE.BoxGeometry(1.7, 0.14, 0.85),
       [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
     );
     desk.position.set(0, 0.72, 0);
     g.add(desk);
 
     var legMat = new THREE.MeshLambertMaterial({ color: 0x0b0e12 });
-    [-0.85, 0.85].forEach(function (x) {
+    [-0.68, 0.68].forEach(function (x) {
       var leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.1), legMat);
       leg.position.set(x, 0.36, 0);
       g.add(leg);
@@ -207,6 +212,7 @@ window.JV3D = (function () {
       if (!n) return;
       var c = COLORS[a.state] || COLORS.ready;
       n.body.material.color.setHex(c);
+      if (n.body.material.emissive) { n.body.material.emissive.setHex(a.state === 'working' ? 0x3a2a06 : 0x000000); }
       n.ring.material.color.setHex(c);
       var dimmed = (a.dimmed !== undefined) ? a.dimmed : (tab !== 'overview' && a.team !== tab);
       n.body.material.opacity = dimmed ? 0.32 : 1;
@@ -231,10 +237,10 @@ window.JV3D = (function () {
     order.forEach(function (id) {
       var n = nodes[id];
       if (!n) return;
-      var bob = Math.sin(t * 1.1 + n.phase) * (n.working ? 0.05 : 0.02);
+      var bob = Math.sin(t * (n.working ? 2.6 : 1.1) + n.phase) * (n.working ? 0.075 : 0.02);
       n.body.position.y = 1.15 + bob;
       n.head.position.y = 1.6 + bob;
-      var pulse = n.working ? 1 + Math.sin(t * 2.4 + n.phase) * 0.06 : 1;
+      var pulse = n.working ? 1 + Math.sin(t * 3.2 + n.phase) * 0.11 : 1;
       var sel = n.sel ? 1.22 : 1;
       n.ring.scale.setScalar(pulse * sel);
       n.ring.rotation.z = t * 0.6;
