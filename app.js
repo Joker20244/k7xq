@@ -386,6 +386,52 @@
     'عايز بحث عن حاجة جديدة'
   ];
 
+  /* ---------- الإرسال الحقيقي للمدير ---------- */
+  var ORDERS_URL = 'https://joker-orders.17yh2h.workers.dev';
+  var LS_DEVICE = 'joker-company.device.v2';
+  var LS_ORDERS = 'joker-company.orders.v1';
+
+  function deviceKey() {
+    var d = '';
+    try { d = localStorage.getItem(LS_DEVICE) || ''; } catch (e) {}
+    if (d && d.length >= 24) return d;
+    var bytes = new Uint8Array(32);
+    (window.crypto || window.msCrypto).getRandomValues(bytes);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    d = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem(LS_DEVICE, d); } catch (e) {}
+    return d;
+  }
+
+  function setupDevice(cb) {
+    var d = deviceKey();
+    fetch(ORDERS_URL + '/setup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device: d })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { cb(r.status, j); }); })
+      .catch(function () { cb(0, {}); });
+  }
+
+  function sendOrder(text, cb) {
+    var d = deviceKey();
+    var ts = String(Date.now());
+    var nonce = Math.random().toString(36).slice(2) + ts;
+    fetch(ORDERS_URL + '/order', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-joker-device': d,
+        'x-joker-ts': ts,
+        'x-joker-nonce': nonce
+      },
+      body: JSON.stringify({ text: text, agent: 'manager' })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { cb(r.status, j); });
+    }).catch(function () { cb(0, {}); });
+  }
+
   function officeHTML() {
     return '<div class="jv-office-panel">'
       + '<h2 class="jv-h2">مكتب المدير</h2>'
@@ -395,11 +441,13 @@
         return '<button type="button" class="jv-chip" data-fill="' + esc(q) + '">' + esc(q) + '</button>';
       }).join('') + '</div>'
       + '<div class="jv-office-actions">'
-      + '<button type="button" class="jv-btn jv-btn-gold" id="jv-copy">انسخ الأمر</button>'
+      + '<button type="button" class="jv-btn jv-btn-gold" id="jv-send">ابعت للمدير</button>'
+      + '<button type="button" class="jv-btn" id="jv-copy">انسخ الأمر</button>'
       + '<button type="button" class="jv-btn" id="jv-clear">امسح</button>'
       + '</div>'
       + '<p class="jv-hint" id="jv-copy-msg"></p>'
-      + '<div class="jv-callout"><b>بصراحة:</b> الصفحة دي ملف ثابت — مش بتوصل للمدير لوحدها. زر «انسخ الأمر» بياخد كلامك، والصقه في شات إنستنكت على واتساب والمدير ينفّذه. أوامرك اللي كتبتها بتتحفظ هنا على جهازك تحت.</div>'
+      + '<div class="jv-send-state" id="jv-send-state" hidden></div>'
+      + '<div class="jv-callout"><b>زر «ابعت للمدير» بيوصل الأمر فعلاً.</b> أول مرة بيسجّل جهازك بمفتاح بيتولّد هنا ويفضل على الموبايل بس. لو مفيش نت أو السيرفر مردّش، هيكتب «مبعوتش» — مش هيقول «وصل» غير لما السيرفر يأكّد ويقدر يقرأ الأمر تاني.</div>'
       + '<div class="jv-log" id="jv-log"></div>'
       + '<div class="jv-data">'
       + '<h3>بيانات الفريق</h3>'
@@ -430,6 +478,51 @@
 
     document.getElementById('jv-clear').addEventListener('click', function () {
       ta.value = ''; note.textContent = '';
+    });
+
+    var sendState = document.getElementById('jv-send-state');
+    var sendBtn = document.getElementById('jv-send');
+    var tick = null;
+
+    function showState(html, kind) {
+      sendState.hidden = false;
+      sendState.className = 'jv-send-state is-' + kind;
+      sendState.innerHTML = html;
+    }
+
+    function startTimer(from) {
+      if (tick) clearInterval(tick);
+      var t0 = from;
+      tick = setInterval(function () {
+        var el = document.getElementById('jv-send-timer');
+        if (!el) { clearInterval(tick); tick = null; return; }
+        var s = Math.max(0, Math.round((Date.now() - t0) / 1000));
+        var m = Math.floor(s / 60);
+        el.textContent = m ? (m + ' د ' + (s % 60) + ' ث') : (s + ' ث');
+      }, 1000);
+    }
+
+    sendBtn.addEventListener('click', function () {
+      var text = ta.value.trim();
+      if (!text) { note.textContent = 'اكتب الأمر الأول.'; return; }
+      sendBtn.disabled = true;
+      showState('بنبعت…', 'pending');
+      setupDevice(function () {
+        sendOrder(text, function (status, j) {
+          sendBtn.disabled = false;
+          if (status === 200 && j && j.ok && j.id) {
+            var at = Date.now();
+            showState('<b>وصل ✓</b> <span class="jv-send-id">' + esc(j.id) + '</span> · <span id="jv-send-timer">0 ث</span>', 'ok');
+            startTimer(at);
+            state.log.unshift({ text: text, at: nowLabel() });
+            saveLog();
+            renderLog();
+          } else {
+            var why = (j && j.error) ? j.error : (status ? ('HTTP ' + status) : 'مفيش اتصال');
+            showState('<b>مبعوتش</b> — ' + esc(why) + '. الأمر لسه في الخانة، جرّب تاني أو انسخه.', 'fail');
+          }
+        });
+      });
     });
 
     document.getElementById('jv-copy').addEventListener('click', function () {
