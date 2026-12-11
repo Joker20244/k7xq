@@ -512,7 +512,7 @@ body {
 .jv-tab { height: 40px; }
 .jv-btn, .jv-add { height: var(--jv-ctl); border-radius: var(--jv-r-btn); }
 .jv-field input, .jv-field textarea { height: var(--jv-ctl); border-radius: var(--jv-r-btn); }
-.jv-room { height: 220px; }
+.jv-room { height: 300px; }
 .jv-state { height: 26px; padding: 0 10px; border-radius: 999px; }
 
 /* حركة الدخول: fade + rise 12px، منحنى واحد، ترتيب متدرّج */
