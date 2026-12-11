@@ -448,3 +448,16 @@ body {
   pointer-events: none;
   background: radial-gradient(125% 95% at 50% 48%, rgba(8, 9, 11, 0) 52%, rgba(8, 9, 11, .78) 100%);
 }
+
+
+/* ---------- طبقة الـ 3D ---------- */
+.jv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  z-index: 0;
+  border-radius: 18px;
+}
+.jv-room .jv-agent { z-index: 2; }
