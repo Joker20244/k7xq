@@ -529,7 +529,7 @@
     if (!host) return;
     var items = state.feed.items || [];
     var head = '<div class="jv-feed-head"><h2 class="jv-h2">آخر التحديثات</h2>'
-      + '<button type="button" class="jv-refresh" id="jv-refresh">' + (state.feed.busy ? 'بيحدّث…' : 'حدّث') + '</button></div>';
+      + '<span class="jv-live-note"><i class="jv-dot-live"></i>' + (state.feed.busy ? 'بيحدّث…' : 'بيتحدّث لوحده') + '</span></div>';
     var status = '';
     if (state.feed.error) status = '<p class="jv-hint">' + esc(state.feed.error) + '</p>';
     else if (state.feed.at) status = '<p class="jv-hint">آخر سحب من السيرفر: ' + esc(fmtWhen(state.feed.at)) + '</p>';
@@ -547,8 +547,6 @@
       }).join('');
     }
     host.innerHTML = head + status + body;
-    var btn = document.getElementById('jv-refresh');
-    if (btn) btn.addEventListener('click', function () { loadFeed(true); });
   }
 
   function applyLive(items) {
@@ -604,7 +602,7 @@
       renderFeed();
     }).catch(function () {
       state.feed.busy = false;
-      state.feed.error = 'مش قادر أجيب التحديثات دلوقتي — معروض آخر نسخة محفوظة.';
+      state.feed.error = 'مفيش تحديثات جديدة دلوقتي.';
       renderFeed();
     });
   }
@@ -669,6 +667,6 @@
   renderAll();
   renderFeed();
   loadFeed(false);
-  setInterval(function () { if (!document.hidden) loadFeed(false); }, 90000);
+  setInterval(function () { if (!document.hidden) loadFeed(false); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) loadFeed(false); });
 })();
