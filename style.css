@@ -512,7 +512,7 @@ body {
 .jv-tab { height: 40px; }
 .jv-btn, .jv-add { height: var(--jv-ctl); border-radius: var(--jv-r-btn); }
 .jv-field input, .jv-field textarea { height: var(--jv-ctl); border-radius: var(--jv-r-btn); }
-.jv-room { height: auto; aspect-ratio: 6 / 5; }
+.jv-room { height: 220px; }
 .jv-state { height: 26px; padding: 0 10px; border-radius: 999px; }
 
 /* حركة الدخول: fade + rise 12px، منحنى واحد، ترتيب متدرّج */
@@ -576,22 +576,16 @@ body {
   }
 }
 
-/* ---------- v22: هوا حوالين شرائح الأسماء ---------- */
-.jv-room .jv-agent {
-  transition: left 260ms var(--jv-ease), top 260ms var(--jv-ease);
-  will-change: left, top;
-}
+/* ---------- v24: هوا للشرائح + التابات مش متقطعة ---------- */
+.jv-tabs { flex-wrap: wrap; overflow: visible; padding-bottom: 2px; }
 .jv-room .jv-agent .jv-name {
   font-size: 10px;
   line-height: 13px;
   padding: 2px 6px;
-  max-width: 92px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.jv-room .jv-agent .jv-disc { width: 22px; height: 22px; font-size: 14px; }
+.jv-room .jv-agent .jv-disc { width: 20px; height: 20px; font-size: 13px; }
 .jv-room .jv-agent { gap: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .jv-room .jv-agent { transition: none; }
+.jv-live-note {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--ink-3);
 }
