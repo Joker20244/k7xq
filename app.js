@@ -1,0 +1,532 @@
+/* شركة جوكر — المنطق */
+(function () {
+  'use strict';
+
+  var SOURCE = window.JOKER_TEAM || { company: {}, agents: [] };
+  var LS_ROSTER = 'joker-company.roster.v1';
+  var LS_LOG = 'joker-company.log.v1';
+
+  var STATUS = {
+    working: { label: 'شغال', color: '#e6bd63', glow: 'rgba(230,189,99,.55)' },
+    ready:   { label: 'جاهز', color: '#9aa3ad', glow: 'rgba(154,163,173,.30)' },
+    done:    { label: 'خلص',  color: '#49d98a', glow: 'rgba(73,217,138,.45)' }
+  };
+  var STATE_ORDER = ['working', 'ready', 'done'];
+  var TEAM_ORDER = ['video', 'code', 'social', 'office'];
+  var TEAM_LABEL = { video: 'فيديو', code: 'برمجة', social: 'سوشيال', office: 'مكتب المدير' };
+  var TABS = [
+    { id: 'overview', label: 'نظرة عامة' },
+    { id: 'video', label: 'فيديو' },
+    { id: 'code', label: 'برمجة' },
+    { id: 'social', label: 'سوشيال' },
+    { id: 'office', label: 'مكتب المدير' }
+  ];
+
+  /* مواضع الجلوس في الأوضة (إحداثيات الـ SVG 1000×820) */
+  var ARENA = [[500, 160], [268, 160], [732, 160], [128, 372], [872, 372], [268, 580], [500, 580], [732, 580]];
+
+  var state = { tab: 'overview', roster: [], editing: null, selected: null, log: [] };
+
+  /* ---------- أدوات ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function initial(name) {
+    var n = String(name || '').replace(/^[\s«"'\-]+/, '').trim();
+    if (!n) return '؟';
+    var first = n.split(/\s+/)[0];
+    var bare = first.replace(/^ال(?=.)/, '');
+    return (bare || first).charAt(0);
+  }
+  function st(a) { return STATUS[a.state] || STATUS.ready; }
+  function byId(id) {
+    for (var i = 0; i < state.roster.length; i++) if (state.roster[i].id === id) return state.roster[i];
+    return null;
+  }
+  function nowLabel() {
+    try {
+      return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  /* ---------- تخزين ---------- */
+  function loadRoster() {
+    var base = clone(SOURCE.agents || []);
+    try {
+      var raw = localStorage.getItem(LS_ROSTER);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (Array.isArray(saved) && saved.length) {
+          var known = {};
+          saved.forEach(function (a) { if (a && a.id) known[a.id] = true; });
+          base.forEach(function (a) { if (!known[a.id]) saved.push(a); });
+          return saved;
+        }
+      }
+    } catch (e) {}
+    return base;
+  }
+  function saveRoster() {
+    try { localStorage.setItem(LS_ROSTER, JSON.stringify(state.roster)); } catch (e) {}
+  }
+  function loadLog() {
+    try { return JSON.parse(localStorage.getItem(LS_LOG) || '[]') || []; } catch (e) { return []; }
+  }
+  function saveLog() {
+    try { localStorage.setItem(LS_LOG, JSON.stringify(state.log.slice(0, 6))); } catch (e) {}
+  }
+
+  /* ---------- الأوضة ---------- */
+  function slotsFor(n) {
+    if (n <= ARENA.length) return ARENA.slice(0, n);
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + i * (2 * Math.PI / n);
+      out.push([500 + 400 * Math.cos(a), 375 + 205 * Math.sin(a)]);
+    }
+    return out;
+  }
+
+  function gridLines() {
+    var out = '';
+    for (var k = -16; k <= 16; k++) {
+      var c = k * 38;
+      var x0 = -260, x1 = 1260;
+      var y0a = 375 + (x0 - 500) * 0.5 + c, y1a = 375 + (x1 - 500) * 0.5 + c;
+      out += '<line x1="' + x0 + '" y1="' + y0a + '" x2="' + x1 + '" y2="' + y1a + '" stroke="rgba(230,189,99,.115)" stroke-width="1"/>';
+      var y0b = 375 - (x0 - 500) * 0.5 + c, y1b = 375 - (x1 - 500) * 0.5 + c;
+      out += '<line x1="' + x0 + '" y1="' + y0b + '" x2="' + x1 + '" y2="' + y1b + '" stroke="rgba(230,189,99,.065)" stroke-width="1"/>';
+    }
+    return out;
+  }
+
+  function deskSVG(x, y) {
+    var w = 56, h = 32, d = 26;
+    var top = [[x, y - h], [x + w, y], [x, y + h], [x - w, y]].map(function (p) { return p.join(','); }).join(' ');
+    var right = [[x, y + h], [x + w, y], [x + w, y + d], [x, y + h + d]].map(function (p) { return p.join(','); }).join(' ');
+    var left = [[x - w, y], [x, y + h], [x, y + h + d], [x - w, y + d]].map(function (p) { return p.join(','); }).join(' ');
+    var rim = [[x - w, y], [x, y - h], [x + w, y]].map(function (p) { return p.join(','); }).join(' ');
+    return '<g>'
+      + '<ellipse cx="' + x + '" cy="' + (y + 20) + '" rx="' + (w + 14) + '" ry="26" fill="rgba(230,189,99,.05)"/>'
+      + '<polygon points="' + left + '" fill="#0c0e11"/>'
+      + '<polygon points="' + right + '" fill="#181c21"/>'
+      + '<polygon points="' + top + '" fill="#2d343d"/>'
+      + '<polyline points="' + rim + '" fill="none" stroke="rgba(230,189,99,.5)" stroke-width="1.6" stroke-linejoin="round"/>'
+      + '<polygon points="' + [[x - 16, y - 4], [x, y + 5], [x + 16, y - 4], [x, y - 13]].map(function (p) { return p.join(','); }).join(' ') + '" fill="rgba(230,189,99,.14)"/>'
+      + '</g>';
+  }
+
+  function ringSVG(x, y, agent) {
+    var s = st(agent);
+    return '<ellipse cx="' + x + '" cy="' + (y + 12) + '" rx="30" ry="15" fill="none" stroke="' + s.color + '" stroke-width="4" opacity=".32" filter="url(#jvGlow)"/>'
+      + '<ellipse cx="' + x + '" cy="' + (y + 12) + '" rx="30" ry="15" fill="none" stroke="' + s.color + '" stroke-width="1.8" opacity="1"/>';
+  }
+
+  function crownSVG(x, y, scale) {
+    return '<g transform="translate(' + x + ',' + y + ') scale(' + scale + ')">'
+      + '<path d="M-24 14 L-24 -8 L-10 3 L0 -16 L10 3 L24 -8 L24 14 Z" fill="url(#jvGold)" filter="url(#jvGlow)"/>'
+      + '<rect x="-25" y="14" width="50" height="7" rx="2.5" fill="url(#jvGold)"/>'
+      + '<circle cx="-24" cy="-10" r="3.2" fill="#f7e3a8"/>'
+      + '<circle cx="0" cy="-18" r="3.8" fill="#f7e3a8"/>'
+      + '<circle cx="24" cy="-10" r="3.2" fill="#f7e3a8"/>'
+      + '</g>';
+  }
+
+  function roomSVG() {
+    var slots = slotsFor(state.roster.length);
+    var s = '<svg class="jv-svg" viewBox="0 0 1000 750" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    s += '<defs>'
+      + '<radialGradient id="jvFloor" cx="50%" cy="48%" r="58%">'
+      + '<stop offset="0" stop-color="#1c1710"/>'
+      + '<stop offset="52%" stop-color="#101216"/>'
+      + '<stop offset="100%" stop-color="#08090b"/>'
+      + '</radialGradient>'
+      + '<linearGradient id="jvGold" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="#f7e3a8"/><stop offset=".55" stop-color="#e3b95c"/><stop offset="1" stop-color="#a87c22"/>'
+      + '</linearGradient>'
+      + '<radialGradient id="jvHalo" cx="50%" cy="50%" r="50%">'
+      + '<stop offset="0" stop-color="rgba(230,189,99,.26)"/><stop offset="1" stop-color="rgba(230,189,99,0)"/>'
+      + '</radialGradient>'
+      + '<filter id="jvGlow" x="-60%" y="-60%" width="220%" height="220%">'
+      + '<feGaussianBlur stdDeviation="7"/>'
+      + '</filter>'
+      + '<clipPath id="jvClip"><polygon points="500,5 1300,375 500,745 -300,375"/></clipPath>'
+      + '</defs>';
+
+    s += '<g clip-path="url(#jvClip)">';
+    s += '<polygon points="500,5 1300,375 500,745 -300,375" fill="url(#jvFloor)"/>';
+    s += gridLines();
+    s += '</g>';
+
+    /* المنصة الوسط */
+    s += '<ellipse cx="500" cy="375" rx="235" ry="118" fill="url(#jvHalo)"/>';
+    s += '<ellipse cx="500" cy="379" rx="150" ry="73" fill="#12141a" stroke="rgba(230,189,99,.45)" stroke-width="1.6"/>';
+    s += '<ellipse cx="500" cy="379" rx="94" ry="45" fill="#0c0e12" stroke="rgba(230,189,99,.22)" stroke-width="1"/>';
+    s += crownSVG(500, 366, 1.7);
+
+    /* المكاتب من الخلف للأمام */
+    var order = state.roster.map(function (a, i) { return { a: a, p: slots[i] || [500, 400] }; })
+      .sort(function (x, y) { return x.p[1] - y.p[1]; });
+    order.forEach(function (o) {
+      s += deskSVG(o.p[0], o.p[1]);
+      s += ringSVG(o.p[0], o.p[1], o.a);
+    });
+    s += '</svg>';
+    return s;
+  }
+
+  function chipsHTML() {
+    var slots = slotsFor(state.roster.length);
+    return state.roster.map(function (a, i) {
+      var p = slots[i] || [500, 380];
+      var s = st(a);
+      var dim = state.tab !== 'overview' && a.team !== state.tab;
+      return '<button type="button" class="jv-agent' + (dim ? ' is-dim' : '') + (state.selected === a.id ? ' is-sel' : '') + '"'
+        + ' data-id="' + esc(a.id) + '" style="left:' + (p[0] / 10) + '%;top:' + (p[1] / 7.5) + '%"'
+        + ' aria-label="' + esc(a.name) + ' — ' + s.label + '">'
+        + '<span class="jv-name">' + esc(a.name) + '</span>'
+        + '<span class="jv-disc" data-state="' + esc(a.state) + '" style="--c:' + s.color + ';--g:' + s.glow + '">' + esc(initial(a.name)) + '</span>'
+        + '</button>';
+    }).join('');
+  }
+
+  function renderRoom() {
+    var room = document.getElementById('jv-room');
+    room.innerHTML = roomSVG() + chipsHTML();
+    var legend = document.getElementById('jv-legend');
+    legend.innerHTML = STATE_ORDER.map(function (k) {
+      return '<span class="jv-lg"><i style="background:' + STATUS[k].color + '"></i>' + STATUS[k].label + '</span>';
+    }).join('');
+  }
+
+  /* ---------- الهيدر والتابات ---------- */
+  function renderHead() {
+    var total = state.roster.length;
+    var working = state.roster.filter(function (a) { return a.state === 'working'; }).length;
+    document.getElementById('jv-stats').innerHTML =
+      '<span class="jv-stat"><b>' + total + '</b> وكلاء</span>'
+      + '<span class="jv-stat"><i class="jv-dot-live"></i><b>' + working + '</b> شغالين دلوقتي</span>';
+
+    document.getElementById('jv-tabs').innerHTML = TABS.map(function (t) {
+      var on = state.tab === t.id;
+      return '<button type="button" role="tab" class="jv-tab' + (on ? ' is-on' : '') + '" data-tab="' + t.id + '" aria-selected="' + on + '">' + t.label + '</button>';
+    }).join('');
+  }
+
+  /* ---------- الكروت ---------- */
+  function cardsHTML() {
+    var list = state.roster.filter(function (a) { return state.tab === 'overview' || a.team === state.tab; });
+    if (!list.length) {
+      return '<p class="jv-empty">مفيش وكلاء في القسم ده لسه. اضغط «＋ وكيل جديد» وضيف واحد.</p>';
+    }
+    return list.map(function (a) {
+      var s = st(a);
+      return '<button type="button" class="jv-card' + (state.selected === a.id ? ' is-sel' : '') + '" data-id="' + esc(a.id) + '">'
+        + '<span class="jv-card-state" style="--c:' + s.color + '"><i></i>' + s.label + '</span>'
+        + '<span class="jv-card-name">' + esc(a.name) + '</span>'
+        + '<span class="jv-card-role">' + esc(a.role) + '</span>'
+        + (a.note ? '<span class="jv-card-note">' + esc(a.note) + '</span>' : '')
+        + '</button>';
+    }).join('');
+  }
+
+  function renderCards() {
+    var t = TABS.filter(function (x) { return x.id === state.tab; })[0];
+    document.getElementById('jv-cards-title').textContent = state.tab === 'overview' ? 'الفريق' : ('قسم ' + t.label);
+    document.getElementById('jv-cards').innerHTML = cardsHTML();
+  }
+
+  /* ---------- المحرر ---------- */
+  function openEditor(agent) {
+    state.editing = agent ? { id: agent.id } : { isNew: true };
+    state.selected = agent ? agent.id : null;
+    renderEditor();
+    renderRoom();
+    renderCards();
+    var box = document.getElementById('jv-editor');
+    box.hidden = false;
+    try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+  }
+
+  function closeEditor() {
+    state.editing = null;
+    document.getElementById('jv-editor').hidden = true;
+    document.getElementById('jv-editor').innerHTML = '';
+  }
+
+  function renderEditor() {
+    var box = document.getElementById('jv-editor');
+    if (!state.editing) { box.hidden = true; box.innerHTML = ''; return; }
+    var isNew = !!state.editing.isNew;
+    var a = isNew
+      ? { name: '', role: '', note: '', team: (state.tab === 'overview' ? 'video' : state.tab), state: 'ready' }
+      : (byId(state.editing.id) || {});
+    if (!a.id && !isNew) { closeEditor(); return; }
+    var team = TEAM_LABEL[a.team] ? a.team : 'video';
+    var stt = STATUS[a.state] ? a.state : 'ready';
+
+    box.innerHTML =
+      '<div class="jv-editor-top">'
+      + '<h3>' + (isNew ? 'وكيل جديد' : 'تعديل: ' + esc(a.name)) + '</h3>'
+      + '<button type="button" class="jv-x" id="jv-ed-cancel" aria-label="إغلاق">✕</button>'
+      + '</div>'
+      + '<label class="jv-field"><span>الاسم</span><input id="jv-ed-name" type="text" value="' + esc(a.name) + '" placeholder="مثال: وكيل المونتاج"></label>'
+      + '<label class="jv-field"><span>الشغلة</span><input id="jv-ed-role" type="text" value="' + esc(a.role) + '" placeholder="مثال: بيقطّع الفيديوهات ويجهّزها للنشر"></label>'
+      + '<label class="jv-field"><span>ملاحظة قصيرة</span><input id="jv-ed-note" type="text" value="' + esc(a.note || '') + '" placeholder="مثال: مستني موافقتك"></label>'
+      + '<div class="jv-field"><span>القسم</span><div class="jv-choice" data-field="team">'
+      + TEAM_ORDER.map(function (k) {
+        return '<button type="button" data-val="' + k + '"' + (k === team ? ' class="is-on"' : '') + '>' + TEAM_LABEL[k] + '</button>';
+      }).join('')
+      + '</div><input type="hidden" id="jv-ed-team" value="' + team + '"></div>'
+      + '<div class="jv-field"><span>الحالة</span><div class="jv-choice" data-field="state">'
+      + STATE_ORDER.map(function (k) {
+        return '<button type="button" data-val="' + k + '"' + (k === stt ? ' class="is-on"' : '') + '>'
+          + '<i style="background:' + STATUS[k].color + '"></i>' + STATUS[k].label + '</button>';
+      }).join('')
+      + '</div><input type="hidden" id="jv-ed-state" value="' + stt + '"></div>'
+      + '<div class="jv-editor-actions">'
+      + '<button type="button" class="jv-btn jv-btn-gold" id="jv-ed-save">' + (isNew ? 'ضيف الوكيل' : 'حفظ') + '</button>'
+      + '<button type="button" class="jv-btn" id="jv-ed-cancel2">إلغاء</button>'
+      + (!isNew ? '<button type="button" class="jv-btn jv-btn-danger" id="jv-ed-del">حذف</button>' : '')
+      + '</div>'
+      + '<p class="jv-hint" id="jv-ed-msg"></p>';
+
+    var msg = function (t) { document.getElementById('jv-ed-msg').textContent = t; };
+
+    box.querySelectorAll('.jv-choice').forEach(function (grp) {
+      grp.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-val]');
+        if (!b) return;
+        grp.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+        b.classList.add('is-on');
+        document.getElementById(grp.dataset.field === 'team' ? 'jv-ed-team' : 'jv-ed-state').value = b.dataset.val;
+      });
+    });
+
+    var cancel = function () { closeEditor(); renderRoom(); renderCards(); };
+    document.getElementById('jv-ed-cancel').addEventListener('click', cancel);
+    document.getElementById('jv-ed-cancel2').addEventListener('click', cancel);
+
+    document.getElementById('jv-ed-save').addEventListener('click', function () {
+      var name = document.getElementById('jv-ed-name').value.trim();
+      var role = document.getElementById('jv-ed-role').value.trim();
+      if (!name) { msg('الاسم مطلوب.'); return; }
+      if (!role) { msg('اكتب شغلة الوكيل في سطر.'); return; }
+      var data = {
+        name: name,
+        role: role,
+        note: document.getElementById('jv-ed-note').value.trim(),
+        team: document.getElementById('jv-ed-team').value,
+        state: document.getElementById('jv-ed-state').value
+      };
+      if (isNew) {
+        var id = 'a' + Date.now().toString(36);
+        state.roster.push({
+          id: id, name: data.name, role: data.role, note: data.note, team: data.team, state: data.state
+        });
+        state.selected = id;
+      } else {
+        var cur = byId(state.editing.id);
+        if (cur) {
+          cur.name = data.name; cur.role = data.role; cur.note = data.note;
+          cur.team = data.team; cur.state = data.state;
+        }
+      }
+      saveRoster();
+      closeEditor();
+      renderHead(); renderRoom(); renderCards();
+    });
+
+    var del = document.getElementById('jv-ed-del');
+    if (del) {
+      var armed = false;
+      del.addEventListener('click', function () {
+        if (!armed) {
+          armed = true;
+          del.textContent = 'متأكد؟ اضغط تاني';
+          del.classList.add('is-armed');
+          return;
+        }
+        state.roster = state.roster.filter(function (x) { return x.id !== state.editing.id; });
+        state.selected = null;
+        saveRoster();
+        closeEditor();
+        renderHead(); renderRoom(); renderCards();
+      });
+    }
+  }
+
+  /* ---------- مكتب المدير ---------- */
+  var QUICK = [
+    'عايز فيديو جديد لسطرين',
+    'جهّز بوستات بكرة',
+    'حدّث الجدول والمهام',
+    'راجع قناة القرآن',
+    'عايز بحث عن حاجة جديدة'
+  ];
+
+  function officeHTML() {
+    return '<div class="jv-office-panel">'
+      + '<h2 class="jv-h2">مكتب المدير</h2>'
+      + '<p class="jv-office-lede">اكتب اللي عايزه هنا، وبعدها ابعت الأمر للمدير.</p>'
+      + '<textarea id="jv-instr" class="jv-instr" rows="3" placeholder="مثال: عايز فيديو جديد لسطرين عن سر الصور القديمة"></textarea>'
+      + '<div class="jv-quick">' + QUICK.map(function (q) {
+        return '<button type="button" class="jv-chip" data-fill="' + esc(q) + '">' + esc(q) + '</button>';
+      }).join('') + '</div>'
+      + '<div class="jv-office-actions">'
+      + '<button type="button" class="jv-btn jv-btn-gold" id="jv-copy">انسخ الأمر</button>'
+      + '<button type="button" class="jv-btn" id="jv-clear">امسح</button>'
+      + '</div>'
+      + '<p class="jv-hint" id="jv-copy-msg"></p>'
+      + '<div class="jv-callout"><b>بصراحة:</b> الصفحة دي ملف ثابت — مش بتوصل للمدير لوحدها. زر «انسخ الأمر» بياخد كلامك، والصقه في شات إنستنكت على واتساب والمدير ينفّذه. أوامرك اللي كتبتها بتتحفظ هنا على جهازك تحت.</div>'
+      + '<div class="jv-log" id="jv-log"></div>'
+      + '<div class="jv-data">'
+      + '<h3>بيانات الفريق</h3>'
+      + '<p>الفريق الأصلي في ملف <bdi>data.js</bdi> في الريبو — وكيل جديد = بلوك واحد. اللي بتعدّله من الصفحة بيتحفظ على الموبايل، وبيفضل موجود لما ترجع.</p>'
+      + '<div class="jv-office-actions">'
+      + '<button type="button" class="jv-btn" id="jv-export">انسخ بيانات الفريق</button>'
+      + '<button type="button" class="jv-btn" id="jv-reset">رجّع الفريق الأصلي</button>'
+      + '</div>'
+      + '<p class="jv-hint" id="jv-data-msg"></p>'
+      + '</div>'
+      + '</div>';
+  }
+
+  function renderOffice() {
+    var host = document.getElementById('jv-office');
+    if (state.tab !== 'office') { host.innerHTML = ''; return; }
+    host.innerHTML = officeHTML();
+
+    var ta = document.getElementById('jv-instr');
+    var note = document.getElementById('jv-copy-msg');
+
+    host.querySelectorAll('.jv-chip').forEach(function (b) {
+      b.addEventListener('click', function () {
+        ta.value = b.dataset.fill;
+        ta.focus();
+      });
+    });
+
+    document.getElementById('jv-clear').addEventListener('click', function () {
+      ta.value = ''; note.textContent = '';
+    });
+
+    document.getElementById('jv-copy').addEventListener('click', function () {
+      var text = ta.value.trim();
+      if (!text) { note.textContent = 'اكتب الأمر الأول.'; return; }
+      copyText(text, function (ok) {
+        note.textContent = ok ? 'اتنسخ ✓ — الصقه في شات إنستنكت على واتساب.' : 'النسخ اتمنع من المتصفح. ظلّل النص وانسخه بإيدك.';
+        if (ok) {
+          state.log.unshift({ text: text, at: nowLabel() });
+          saveLog();
+          renderLog();
+        }
+      });
+    });
+
+    document.getElementById('jv-export').addEventListener('click', function () {
+      var payload = JSON.stringify(state.roster, null, 2);
+      copyText(payload, function (ok) {
+        document.getElementById('jv-data-msg').textContent = ok
+          ? 'بيانات الفريق اتنسخت ✓ — ابعتها للمدير لو عايزها تتحفظ في الملف.'
+          : 'النسخ اتمنع من المتصفح.';
+      });
+    });
+
+    document.getElementById('jv-reset').addEventListener('click', function () {
+      try { localStorage.removeItem(LS_ROSTER); } catch (e) {}
+      state.roster = clone(SOURCE.agents || []);
+      state.selected = null;
+      closeEditor();
+      renderHead(); renderRoom(); renderCards();
+      document.getElementById('jv-data-msg').textContent = 'رجّعنا الفريق الأصلي اللي في الملف.';
+    });
+
+    renderLog();
+  }
+
+  function renderLog() {
+    var host = document.getElementById('jv-log');
+    if (!host) return;
+    if (!state.log.length) {
+      host.innerHTML = '<p class="jv-log-empty">لسه مفيش أوامر مكتوبة.</p>';
+      return;
+    }
+    host.innerHTML = '<h3>آخر أوامرك</h3>' + state.log.map(function (r) {
+      return '<div class="jv-log-row"><span class="jv-log-time">' + esc(r.at || '') + '</span><span class="jv-log-text">' + esc(r.text) + '</span></div>';
+    }).join('');
+  }
+
+  function copyText(text, done) {
+    function fallback() {
+      var t = document.createElement('textarea');
+      t.value = text;
+      t.setAttribute('readonly', '');
+      t.style.position = 'fixed';
+      t.style.top = '-1000px';
+      document.body.appendChild(t);
+      t.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(t);
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ---------- الأحداث ---------- */
+  function renderAll() {
+    renderHead();
+    renderRoom();
+    renderCards();
+    renderOffice();
+    document.getElementById('jv-office').hidden = state.tab !== 'office';
+  }
+
+  document.getElementById('jv-tabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.jv-tab');
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    state.selected = null;
+    closeEditor();
+    renderAll();
+    try { history.replaceState(null, '', '#' + state.tab); } catch (e) {}
+  });
+
+  document.getElementById('jv-room').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.jv-agent');
+    if (!b) return;
+    var a = byId(b.dataset.id);
+    if (!a) return;
+    state.selected = (state.selected === a.id) ? null : a.id;
+    renderRoom();
+    renderCards();
+    if (state.selected) {
+      var card = document.querySelector('.jv-card[data-id="' + state.selected + '"]');
+      if (card) { try { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+    }
+  });
+
+  document.getElementById('jv-cards').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.jv-card');
+    if (!b) return;
+    var a = byId(b.dataset.id);
+    if (a) openEditor(a);
+  });
+
+  document.getElementById('jv-add').addEventListener('click', function () { openEditor(null); });
+
+  /* ---------- إقلاع ---------- */
+  state.roster = loadRoster();
+  state.log = loadLog();
+  var hashTab = (location.hash || '').replace('#', '');
+  if (TABS.some(function (t) { return t.id === hashTab; })) state.tab = hashTab;
+  renderAll();
+})();
