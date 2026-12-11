@@ -27,7 +27,7 @@ window.JV3D = (function () {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h, false);
     var aspect = w / h;
-    var vH = 8.4, vW = vH * aspect;
+    var vH = 10.2, vW = vH * aspect;
     camera.left = -vW / 2; camera.right = vW / 2;
     camera.top = vH / 2; camera.bottom = -vH / 2;
     camera.updateProjectionMatrix();
@@ -216,9 +216,11 @@ window.JV3D = (function () {
       n.working = (a.state === 'working');
 
       var v = n.group.position.clone();
-      v.y += 1.95;
+      v.y += 1.75;
       v.project(camera);
-      out.push({ id: a.id, left: (v.x + 1) / 2 * 100, top: (1 - v.y) / 2 * 100 });
+      var lx = (v.x + 1) / 2 * 100;
+      var ly = (1 - v.y) / 2 * 100;
+      out.push({ id: a.id, left: Math.max(9, Math.min(91, lx)), top: Math.max(10, Math.min(92, ly)) });
     });
     return out;
   }
