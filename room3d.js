@@ -39,6 +39,8 @@ window.JV3D = (function () {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: true });
     } catch (e) { return false; }
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     renderer.domElement.className = 'jv-canvas';
     el.appendChild(renderer.domElement);
     canvas = renderer.domElement;
@@ -48,38 +50,52 @@ window.JV3D = (function () {
     camera.position.set(11, 10.5, 11);
     camera.lookAt(0, 0.2, 0);
 
-    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x0a0c10, 1.15));
-    var d = new THREE.DirectionalLight(0xfff0d0, 0.55);
-    d.position.set(6, 12, 4);
-    scene.add(d);
+    scene.add(new THREE.AmbientLight(0x5a6478, 0.55));
+    var warm = new THREE.PointLight(0xffd28a, 26, 16, 2);
+    warm.position.set(0, 4.6, 0);
+    scene.add(warm);
+    var cool = new THREE.DirectionalLight(0x8fb6ff, 0.75);
+    cool.position.set(-8, 7, -7);
+    scene.add(cool);
+    var key = new THREE.DirectionalLight(0xfff0d0, 0.5);
+    key.position.set(6, 12, 4);
+    scene.add(key);
 
     // الأرضية
     var floor = new THREE.Mesh(
       new THREE.BoxGeometry(13, 0.5, 10),
-      new THREE.MeshLambertMaterial({ color: 0x0e1116 })
+      new THREE.MeshLambertMaterial({ color: 0x141a22 })
     );
     floor.position.y = -0.25;
     scene.add(floor);
 
-    var grid = new THREE.GridHelper(13, 13, 0x1d232c, 0x141a21);
+    var grid = new THREE.GridHelper(13, 13, 0x2b3441, 0x1d2530);
     grid.position.y = 0.011;
     grid.material.transparent = true;
-    grid.material.opacity = 0.55;
+    grid.material.opacity = 0.7;
     scene.add(grid);
 
     // منصة المدير في النص
     var plat = new THREE.Mesh(
       new THREE.CylinderGeometry(1.55, 1.75, 0.34, 24),
-      new THREE.MeshLambertMaterial({ color: 0x1a1f27 })
+      new THREE.MeshLambertMaterial({ color: 0x232b35 })
     );
     plat.position.set(0, 0.17, 0);
     scene.add(plat);
 
-    var crown = new THREE.Mesh(
-      new THREE.ConeGeometry(0.42, 0.5, 5),
-      new THREE.MeshLambertMaterial({ color: 0xe3b95c, emissive: 0x3a2a06 })
-    );
-    crown.position.set(0, 1.42, 0);
+    var goldMat = new THREE.MeshLambertMaterial({ color: 0xe3b95c, emissive: 0x4a3406 });
+    addShadow(scene, 4.4, 4.4, 0.014).position.set(0, 0.014, 0);
+    var crown = new THREE.Group();
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.26, 14), goldMat);
+    band.position.y = 0.13;
+    crown.add(band);
+    for (var k = 0; k < 5; k++) {
+      var spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 4), goldMat);
+      var aa = (Math.PI * 2 * k) / 5;
+      spike.position.set(Math.cos(aa) * 0.34, 0.46, Math.sin(aa) * 0.34);
+      crown.add(spike);
+    }
+    crown.position.set(0, 1.75, 0);
     scene.add(crown);
     nodes.__crown = crown;
 
@@ -93,6 +109,33 @@ window.JV3D = (function () {
     return true;
   }
 
+  var shadowTex = null;
+  function getShadowTex() {
+    if (shadowTex) return shadowTex;
+    var c = document.createElement('canvas');
+    c.width = c.height = 128;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    grd.addColorStop(0, 'rgba(0,0,0,0.55)');
+    grd.addColorStop(0.6, 'rgba(0,0,0,0.22)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 128);
+    shadowTex = new THREE.CanvasTexture(c);
+    return shadowTex;
+  }
+
+  function addShadow(parent, w, d, y) {
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: getShadowTex(), transparent: true, depthWrite: false, opacity: 0.9 })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(0, y || 0.012, 0);
+    parent.add(m);
+    return m;
+  }
+
   function makeAgent(a, i, total) {
     var g = new THREE.Group();
     var ang = (Math.PI * 2 * i) / total - Math.PI / 2;
@@ -100,9 +143,12 @@ window.JV3D = (function () {
     g.position.set(Math.cos(ang) * rx, 0, Math.sin(ang) * rz);
     g.rotation.y = -ang;
 
+    var sideMat = new THREE.MeshLambertMaterial({ color: 0x232b35 });
+    var topMat = new THREE.MeshLambertMaterial({ color: 0x3c4655 });
+    addShadow(g, 3.1, 2.2, 0.012);
     var desk = new THREE.Mesh(
       new THREE.BoxGeometry(2.0, 0.14, 0.95),
-      new THREE.MeshLambertMaterial({ color: 0x171b21 })
+      [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
     );
     desk.position.set(0, 0.72, 0);
     g.add(desk);
@@ -115,21 +161,21 @@ window.JV3D = (function () {
     });
 
     var body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.26, 0.34, 0.62, 10),
+      new THREE.CylinderGeometry(0.3, 0.4, 0.7, 10),
       new THREE.MeshLambertMaterial({ color: COLORS[a.state] || COLORS.ready })
     );
     body.position.set(0, 1.15, 0.02);
     g.add(body);
 
     var head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 10, 8),
+      new THREE.SphereGeometry(0.26, 10, 8),
       new THREE.MeshLambertMaterial({ color: 0x1b2028 })
     );
     head.position.set(0, 1.6, 0.02);
     g.add(head);
 
     var ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.045, 6, 22),
+      new THREE.TorusGeometry(0.52, 0.055, 6, 22),
       new THREE.MeshBasicMaterial({ color: COLORS[a.state] || COLORS.ready, transparent: true, opacity: 0.95 })
     );
     ring.rotation.x = -Math.PI / 2;
@@ -170,7 +216,7 @@ window.JV3D = (function () {
       n.working = (a.state === 'working');
 
       var v = n.group.position.clone();
-      v.y += 1.05;
+      v.y += 1.95;
       v.project(camera);
       out.push({ id: a.id, left: (v.x + 1) / 2 * 100, top: (1 - v.y) / 2 * 100 });
     });
@@ -193,7 +239,7 @@ window.JV3D = (function () {
     });
     if (nodes.__crown) {
       nodes.__crown.rotation.y = t * 0.5;
-      nodes.__crown.position.y = 1.42 + Math.sin(t * 1.4) * 0.03;
+      nodes.__crown.position.y = 1.75 + Math.sin(t * 1.4) * 0.04;
     }
     renderer.render(scene, camera);
 
