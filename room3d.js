@@ -52,15 +52,21 @@ window.JV3D = (function () {
     var goldMat = new THREE.MeshLambertMaterial({ color: 0xe3b95c, emissive: 0x2a1f05 });
     var brightGold = new THREE.MeshBasicMaterial({ color: 0xf7dfa2 });
 
-    var base = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.15, 0.14, 28), new THREE.MeshLambertMaterial({ color: 0x1b2130 }));
-    base.position.y = 0.07;
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.2, 0.52, 30), new THREE.MeshLambertMaterial({ color: 0x6b5220 }));
+    base.position.y = 0.26;
     g.add(base);
-    var ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.045, 8, 44), brightGold);
+    var deck = new THREE.Mesh(new THREE.CylinderGeometry(2.06, 2.06, 0.06, 30), new THREE.MeshLambertMaterial({ color: 0x232833 }));
+    deck.position.y = 0.55;
+    g.add(deck);
+    var wallTrim = new THREE.Mesh(new THREE.CylinderGeometry(2.13, 2.13, 0.06, 30), brightGold);
+    wallTrim.position.y = 0.52;
+    g.add(wallTrim);
+    var ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.06, 0.05, 8, 44), brightGold);
     ring2.rotation.x = Math.PI / 2;
-    ring2.position.y = 0.16;
+    ring2.position.y = 0.58;
     g.add(ring2);
-    var inner = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.06, 26), new THREE.MeshBasicMaterial({ color: 0x2a2210 }));
-    inner.position.y = 0.17;
+    var inner = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.02, 26), new THREE.MeshBasicMaterial({ color: 0x2b2618 }));
+    inner.position.y = 0.59;
     g.add(inner);
 
     var crown = new THREE.Group();
@@ -76,8 +82,8 @@ window.JV3D = (function () {
     var glow = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
     glow.position.y = 0.0;
     crown.add(glow);
-    crown.position.set(0, 0.22, 0);
-    crown.scale.set(1.25, 1.25, 1.25);
+    crown.position.set(0, 0.6, 0);
+    crown.scale.set(1.45, 1.45, 1.45);
     g.add(crown);
 
     deskLayer = new THREE.Group();
@@ -169,6 +175,21 @@ window.JV3D = (function () {
       person.add(collar);
       person.position.set(0, 0, 0.55);
       desk.add(person);
+
+      var halo = new THREE.Mesh(
+        new THREE.CircleGeometry(0.42, 18),
+        new THREE.MeshBasicMaterial({ color: COLORS[a.state] || COLORS.ready, transparent: true, opacity: 0.55 })
+      );
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.set(0, 0.885, 0.55);
+      desk.add(halo);
+      var halo2 = new THREE.Mesh(
+        new THREE.CircleGeometry(0.62, 20),
+        new THREE.MeshBasicMaterial({ color: COLORS[a.state] || COLORS.ready, transparent: true, opacity: 0.18 })
+      );
+      halo2.rotation.x = -Math.PI / 2;
+      halo2.position.set(0, 0.882, 0.55);
+      desk.add(halo2);
 
       var dot = new THREE.Mesh(
         new THREE.CircleGeometry(0.07, 10),
