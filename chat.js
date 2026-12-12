@@ -377,13 +377,27 @@
       + '<button type="button" class="jc-more" data-more="' + esc(m.id) + '" aria-label="خيارات الرسالة">⋯</button></div>';
   }
 
+  function idCardHTML() {
+    if (state.thread !== 'team') return '';
+    return '<div class="jc-idcard">'
+      + '<svg class="jc-idcrown" viewBox="0 0 48 44" aria-hidden="true">'
+      + '<path d="M6 33 L6 13 L17 23 L24 7 L31 23 L42 13 L42 33 Z" fill="url(#jcIdGrad)"/>'
+      + '<rect x="5" y="33" width="38" height="6" rx="2" fill="url(#jcIdGrad)"/>'
+      + '<defs><linearGradient id="jcIdGrad" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="var(--gold-hi)"/><stop offset=".6" stop-color="var(--gold)"/>'
+      + '<stop offset="1" stop-color="var(--gold-dim)"/></linearGradient></defs></svg>'
+      + '<div class="jc-idtxt"><b>جوكر</b><span>المالك والأدمن — الشات ده بيشتغل بأمرك</span></div>'
+      + '<div class="jc-idchips"><i>أدمن</i><i>' + MEMBERS.length + ' أعضاء</i><i>الملك جوكر</i></div>'
+      + '</div>';
+  }
+
   function streamHTML() {
     var list = state.msgs[state.thread] || [];
     if (!list.length) {
-      return '<div class="jc-empty"><b>لسه مفيش كلام هنا</b>اكتب أول رسالة، أو ابدأ بمنشن: '
+      return idCardHTML() + '<div class="jc-empty"><b>لسه مفيش كلام هنا</b>اكتب أول رسالة، أو ابدأ بمنشن: '
         + mentionNames().slice(0, 3).map(function (n) { return '@' + n; }).join(' · ') + '</div>';
     }
-    var html = '';
+    var html = idCardHTML();
     var prevFrom = null, prevAt = 0;
     list.forEach(function (m) {
       var mine = m.from === ME;
