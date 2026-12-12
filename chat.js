@@ -557,24 +557,47 @@
   }
 
   function cleanReply(t) {
-    var s = String(t || '')
+    var lines = String(t || '')
+      .replace(/```[\s\S]*?```/g, ' ')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/__([^_]+)__/g, '$1')
       .replace(/`+/g, '')
       .replace(/^#{1,6}\s*/gm, '')
-      .replace(/^\s*-{3,}\s*$/gm, '')
+      .split(/\r?\n/)
+      .filter(function (line) {
+        var l = line.trim();
+        if (!l) return false;
+        if (/^[\-=_*~•·.\s]{3,}$/.test(l)) return false;
+        if (!/[\u0600-\u06FFA-Za-z0-9]/.test(l)) return false;
+        if (/^\|?[\s:|\-]+\|?$/.test(l) && l.indexOf('|') > -1) return false;
+        return true;
+      })
+      .join('\n');
+    var s = lines
       .replace(/^\s*[-*•]\s+/gm, '')
+      .replace(/^\s*\d+[.)]\s+/gm, '')
       .replace(/\|/g, ' ')
-      .replace(/-{2,}/g, ' ')
+      .replace(/[\-_=*~]{2,}/g, ' ')
+      .replace(/(^|\s)[\-_=*~]{1,2}(?=\s|$)/g, ' ')
       .replace(/\s*\n+\s*/g, ' ')
       .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([،,.!؟])/g, '$1')
       .trim();
-    if (s.length > 320) {
-      var cut = s.slice(0, 320);
-      var d = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('\n'));
-      s = (d > 140 ? cut.slice(0, d + 1) : cut) + '…';
+    if (s.length > 240) {
+      var cut = s.slice(0, 240);
+      var d = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('،'));
+      s = (d > 120 ? cut.slice(0, d + 1) : cut) + '…';
     }
     return s;
+  }
+
+  function replyOk(s) {
+    var ar = (s.match(/[\u0621-\u064A]/g) || []).length;
+    var lat = (s.match(/[A-Za-z]/g) || []).length;
+    if (ar < 4) return false;
+    if (lat > ar) return false;
+    if (/(i'?m sorry|i can ?not|can'?t help|unable to (help|assist)|as an ai|i am an ai|apolog)/i.test(s)) return false;
+    return true;
   }
 
   function localLabel(why) {
@@ -596,12 +619,12 @@
   }
 
   function post(p, userText) {
-    var hint = p.hint || (p.to ? ('بتكلم ' + mem(p.to).name + ' دلوقتي') : '');
+    var hint = (p.hint || (p.to ? ('بتكلم ' + mem(p.to).name + ' دلوقتي') : ''))
+      + ' | جاوب على آخر رسالة بس، متكملش كلامك اللي قبله، جملتين على الأكثر، كلام عادي من غير مارك داون ولا قوائم ولا شرط.';
     askModel(p.from, p.thread, hint).then(function (res) {
       var txt, local = false, why = '';
       var cleaned = res.ok ? cleanReply(res.text) : '';
-      var arabic = (cleaned.match(/[\u0621-\u064A]/g) || []).length;
-      if (res.ok && cleaned && arabic >= 4) {
+      if (res.ok && cleaned && replyOk(cleaned)) {
         txt = cleaned;
       } else {
         txt = replyText(p.from, p.to, userText, p.back);
