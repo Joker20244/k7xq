@@ -98,7 +98,7 @@
 
   /* ---------- الموضوع من الكلام ---------- */
   var STOP = {};
-  ('عايز عاوز عايزه عايزك ممكن ازاي إزاي ايه اييه ليه ليش فين امتي امتى كام مين هل انا انت انتي يا من في على عن ان انه انها ده دي دا كده كدا كان كانت يكون تكون بقي بقى كمان تاني بس او و ثم مع لي ليك ليكي لينا لنا شكرا تسلم تمام طيب لا اه اوكي اوك ok the and for you are what how why when where who this that please now').split(/\s+/).forEach(function (w) { if (w) STOP[norm(w)] = 1; });
+  ('عايز عاوز عايزه عايزك جهزلي جهز اعملي اعمل حاجه ممكن ازاي إزاي ايه اييه ليه ليش فين امتي امتى كام مين هل انا انت انتي يا من في على عن ان انه انها ده دي دا كده كدا كان كانت يكون تكون بقي بقى كمان تاني بس او و ثم مع لي ليك ليكي لينا لنا شكرا تسلم تمام طيب لا اه اوكي اوك ok the and for you are what how why when where who this that please now').split(/\s+/).forEach(function (w) { if (w) STOP[norm(w)] = 1; });
 
   function topicOf(text) {
     var t = norm(text);
@@ -759,6 +759,7 @@
     if (on) {
       paintAll();
       scrollBottom();
+      try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
       try { history.replaceState(null, '', '#chat'); } catch (e) {}
     }
   }
