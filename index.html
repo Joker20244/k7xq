@@ -11,7 +11,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Lalezar&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style3.css?v=50">
+<link rel="stylesheet" href="theme.css?v=1">
+<link rel="stylesheet" href="chat.css?v=1">
+<link rel="stylesheet" href="pixel.css?v=1">
 <link rel="manifest" href="manifest2.json">
+<script src="theme.js?v=1"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw5.js").catch(function(){});});}</script>
 </head>
 <body>
@@ -43,6 +47,12 @@
 
   <nav class="jv-tabs" id="jv-tabs" role="tablist" aria-label="أقسام الشركة"></nav>
 
+  <section class="jv-live-wrap" id="jv-live" aria-label="حالة الفريق دلوقتي"></section>
+
+  <section class="jv-chat" id="jv-chat" hidden aria-label="شات الشركة"></section>
+
+  <section id="jv-pixel" aria-label="أوضة الشركة بيكسل"></section>
+
   <section class="jv-editor" id="jv-editor" hidden aria-live="polite"></section>
 
   <section class="jv-room-wrap" aria-label="أوضة الشركة">
@@ -69,7 +79,10 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="room3d.js?v=36"></script>
-<script src="data.js?v=36"></script>
+<script src="data.js?v=37"></script>
 <script src="app.js?v=51"></script>
+<script src="presence.js?v=1"></script>
+<script src="chat.js?v=1"></script>
+<script src="pixel.js?v=1"></script>
 </body>
 </html>
