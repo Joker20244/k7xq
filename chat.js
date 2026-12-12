@@ -490,6 +490,8 @@
   function send(text) {
     var clean = String(text || '').trim();
     if (!clean) return;
+    var box = document.getElementById('jc-input');
+    if (box) box.value = '';
     var m = { id: uid(), from: ME, text: clean, at: nowMs(), r: {} };
     if (state.reply) m.replyTo = state.reply;
     push(m);
