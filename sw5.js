@@ -1,7 +1,7 @@
 /* شركة جوكر — service worker (نسخة التحديث)
    بيخزّن كل حاجة الصفحة محتاجاها عشان تفتح من غير نت،
    وبيجيب الصفحة من النت الأول عشان أي تحديث يوصل فورًا. */
-var VERSION = 'joker-v16';
+var VERSION = 'joker-v17';
 var CORE = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ var CORE = [
   './app.js?v=51',
   './data.js?v=37',
   './presence.js?v=2',
-  './chat.js?v=8',
+  './chat.js?v=9',
   './pixel.js?v=2',
   './room3d.js?v=36',
   './manifest2.json',
