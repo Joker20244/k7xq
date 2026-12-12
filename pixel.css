@@ -83,6 +83,14 @@ html[data-theme="pixel"] .ja-badge {
 }
 html[data-theme="pixel"] .ja-title,
 html[data-theme="pixel"] .ja-meta { font-family: var(--f-mono); }
+html[data-theme="pixel"] .jc-idcard {
+  border-radius: 0;
+  border: 1px solid #2b343c;
+  background: #0e1216;
+  box-shadow: inset 3px 0 0 #7fd6a0;
+}
+html[data-theme="pixel"] .jc-idtxt b { font-family: var(--f-mono); background: none; -webkit-text-fill-color: #d6ffe6; color: #d6ffe6; font-size: 15px; }
+html[data-theme="pixel"] .jc-idchips i { border-radius: 0; color: #7fd6a0; border-color: #2b343c; font-family: var(--f-mono); }
 html[data-theme="pixel"] .jv-tab.is-on,
 html[data-theme="pixel"] .jc-send {
   background: #7fd6a0;
