@@ -24,12 +24,18 @@
   var MODEL_URL = 'https://joker-orders.17yh2h.workers.dev/chat';
   var MODEL_TIMEOUT = 14000;
 
+  /* السيرفر المشترك: الشات واحد في التطبيق وفي أي مكان تاني */
+  var SYNC_URL = 'https://joker-orders.17yh2h.workers.dev';
+  var SYNC_TOKEN = 'wmrl9zop3q0lg95i03zn71fy';
+  var SYNC_MS = 7000;
+
   var state = {
     thread: 'team',
     msgs: {},
     seen: {},
     reply: null,
     typing: null,
+    rTyping: null,
     sheet: null,
     lastComposerKey: '__'
   };
@@ -418,11 +424,22 @@
         + '<p>' + linkify(esc(m.text)) + '</p>'
         + (m.pin ? '<span class="jc-pinmark" title="مثبّتة">📌</span>' : '')
         + '</div>'
-        + (m.local ? '<span class="jc-localtag" title="' + esc(m.why || '') + '">' + esc(localLabel(m.why)) + '</span>' : '')
+        + (function () {
+          var lb = msgLabel(m);
+          return lb ? '<span class="jc-localtag" style="' + lb.style + '" title="' + esc(m.why || '') + '">' + esc(lb.txt) + '</span>' : '';
+        })()
         + reactsHTML(m)
         + '</div></article>';
     });
     return html;
+  }
+
+  function msgLabel(m) {
+    if (m.real) return { txt: 'رد حقيقي', style: 'color:#e6bd63;border-color:#e6bd63;border-style:solid' };
+    if (m.wa) return { txt: 'من واتساب', style: 'color:#7fb3ff;border-color:#7fb3ff;border-style:solid' };
+    if (m.local) return { txt: localLabel(m.why), style: '' };
+    if (m.from !== ME) return { txt: 'موديل', style: '' };
+    return null;
   }
 
   function linkify(html) {
@@ -495,11 +512,13 @@
   function paintTyping() {
     var el = document.getElementById('jc-typing');
     if (!el) return;
-    if (!state.typing) { el.className = 'jc-typing'; el.innerHTML = ''; return; }
-    var m = mem(state.typing);
+    var who = state.typing || (state.rTyping ? state.rTyping.member : null);
+    if (!who) { el.className = 'jc-typing'; el.innerHTML = ''; return; }
+    var m = mem(who);
+    var verb = (!state.typing && state.rTyping && state.rTyping.mode === 'read') ? 'بيقرا' : 'بيكتب';
     el.className = 'jc-typing is-on';
     el.innerHTML = '<span class="jc-av" style="--c:' + esc(m.color) + '">' + esc(avatar(m)) + '</span>'
-      + '<span>' + esc(m.name) + ' بيكتب</span><span class="jc-dots"><i></i><i></i><i></i></span>';
+      + '<span>' + esc(m.name) + ' ' + verb + '</span><span class="jc-dots"><i></i><i></i><i></i></span>';
   }
 
   function paintAll() {
@@ -511,6 +530,49 @@
     paintTyping();
   }
 
+  /* ---------- المزامنة مع السيرفر ---------- */
+  function syncPost(rec) {
+    try {
+      fetch(SYNC_URL + '/group/post', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-k7-group': SYNC_TOKEN },
+        body: JSON.stringify(rec)
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function syncMerge(list) {
+    var msgs = state.msgs.team || (state.msgs.team = []);
+    var added = 0;
+    (list || []).forEach(function (sm) {
+      if (!sm || !sm.id) return;
+      for (var i = 0; i < msgs.length; i++) if (msgs[i].id === sm.id) return;
+      var m = { id: sm.id, from: sm.from || 'koshary', text: String(sm.text || ''), at: Number(sm.at) || Date.now(), r: {} };
+      if (sm.kind === 'real') m.real = true;
+      if (sm.kind === 'wa') m.wa = true;
+      msgs.push(m);
+      added++;
+    });
+    if (added) {
+      msgs.sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+      save();
+      if (state.thread === 'team') { paintStream(); paintThreads(); paintPins(); }
+    }
+    return added;
+  }
+
+  function syncPull() {
+    fetch(SYNC_URL + '/group/thread?k=' + encodeURIComponent(SYNC_TOKEN) + '&limit=80', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        syncMerge(j.msgs);
+        var t = (j.typing && j.typing.length) ? j.typing[0] : null;
+        state.rTyping = t;
+        paintTyping();
+      }).catch(function () {});
+  }
+
   /* ---------- إرسال ---------- */
   function send(text) {
     var clean = String(text || '').trim();
@@ -520,6 +582,7 @@
     var m = { id: uid(), from: ME, text: clean, at: nowMs(), r: {} };
     if (state.reply) m.replyTo = state.reply;
     push(m);
+    if (state.thread === 'team') syncPost({ id: m.id, from: ME, kind: 'user', text: clean, at: m.at, needsMain: true });
     state.reply = null;
     state.seen[state.thread] = nowMs();
     save();
@@ -596,6 +659,7 @@
     var lat = (s.match(/[A-Za-z]/g) || []).length;
     if (ar < 4) return false;
     if (lat > ar) return false;
+    if (/[\u067E\u0686\u0698\u06AF\u06CC\u06A9]/.test(s)) return false;
     if (/(i'?m sorry|i can ?not|can'?t help|unable to (help|assist)|as an ai|i am an ai|apolog)/i.test(s)) return false;
     return true;
   }
@@ -644,6 +708,7 @@
       if (q) m.replyTo = q.id;
     }
     push(m, p.thread);
+    if (p.thread === 'team') syncPost({ id: m.id, from: p.from, kind: 'model', text: txt, at: m.at });
     if (Math.random() < 0.4) {
       var target = lastFrom(p.thread, ME);
       if (target) {
@@ -968,6 +1033,12 @@
       new MutationObserver(function () { injectTab(); }).observe(tabs, { childList: true });
     }
     if ((location.hash || '') === '#chat') show(true);
+
+    try {
+      syncPull();
+      setInterval(syncPull, SYNC_MS);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) syncPull(); });
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {
