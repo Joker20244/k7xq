@@ -10,6 +10,7 @@
     { id: 'midnight', label: 'ليلي',  sw: '#7fb3ff', meta: '#060a12' },
     { id: 'emerald',  label: 'زمردي', sw: '#5fd0a8', meta: '#05100c' },
     { id: 'rose',     label: 'وردي',  sw: '#ff8fb1', meta: '#0d070a' },
+    { id: 'day',      label: 'أبيض',  sw: '#e8e4dc', meta: '#f6f5f2' },
     { id: 'pixel',    label: 'بكسل',  sw: '#7fd6a0', meta: '#0a0c0e' }
   ];
 
