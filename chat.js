@@ -565,8 +565,9 @@
       .replace(/^\s*-{3,}\s*$/gm, '')
       .replace(/^\s*[-*•]\s+/gm, '')
       .replace(/\|/g, ' ')
+      .replace(/-{2,}/g, ' ')
+      .replace(/\s*\n+\s*/g, ' ')
       .replace(/[ \t]{2,}/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
       .trim();
     if (s.length > 320) {
       var cut = s.slice(0, 320);
@@ -598,12 +599,14 @@
     var hint = p.hint || (p.to ? ('بتكلم ' + mem(p.to).name + ' دلوقتي') : '');
     askModel(p.from, p.thread, hint).then(function (res) {
       var txt, local = false, why = '';
-      if (res.ok && res.text) {
-        txt = cleanReply(res.text);
+      var cleaned = res.ok ? cleanReply(res.text) : '';
+      var arabic = (cleaned.match(/[\u0621-\u064A]/g) || []).length;
+      if (res.ok && cleaned && arabic >= 4) {
+        txt = cleaned;
       } else {
         txt = replyText(p.from, p.to, userText, p.back);
         local = true;
-        why = res.error;
+        why = res.ok ? 'not_arabic' : res.error;
       }
       finishPost(p, txt, local, why);
     });
