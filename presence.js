@@ -17,10 +17,10 @@ window.JVLIVE = (function () {
   var ROSTER = { koshary: 'manager', barei: 'barei', bool: 'bool', moob: 'moob' };
 
   var POOL = {
-    koshary: ['بيراجع شغل الفريق', 'بيقسّم مهام بكرة', 'بيتابع الفيد', 'بيكلّم برعي على الشغل', 'بيجهّز تقرير قصير', 'فاضي — مستني كلمتك'],
-    barei: ['بيراجع كود الفيديو', 'بيجرّب نسخة على التليفون التاني', 'بيصلّح حاجة في الأداة', 'بيقرأ ملاحظاتك', 'بيختبر النسخة الجديدة', 'فاضي'],
-    bool: ['بيكتب سكريبت جديد', 'بيجهّز عناوين', 'بيراجع بوست قديم', 'بيلمّ أفكار لفيديو', 'بيقرأ عن فكرة جديدة', 'فاضي'],
-    moob: ['بيجرّب نسخة على الموبايل', 'بيظبط الواجهة', 'بيراجع الإخراج', 'بيشوف الأخطاء', 'بيجهّز نسخة للمراجعة', 'فاضي']
+    koshary: ['بيراجع شغل الفريق', 'بيقسّم مهام بكرة', 'بيتابع الفيد', 'بيكلّم برعي على الشغل', 'بيجهّز تقرير قصير', 'متاح — مستني كلمتك'],
+    barei: ['بيراجع كود الفيديو', 'بيجرّب نسخة على التليفون التاني', 'بيصلّح حاجة في الأداة', 'بيقرأ ملاحظاتك', 'بيختبر النسخة الجديدة', 'متاح دلوقتي'],
+    bool: ['بيكتب سكريبت جديد', 'بيجهّز عناوين', 'بيراجع بوست قديم', 'بيلمّ أفكار لفيديو', 'بيقرأ عن فكرة جديدة', 'مستريح شوية'],
+    moob: ['بيجرّب نسخة على الموبايل', 'بيظبط الواجهة', 'بيراجع الإخراج', 'بيشوف الأخطاء', 'بيجهّز نسخة للمراجعة', 'متاح دلوقتي']
   };
 
   var state = {};
@@ -29,7 +29,7 @@ window.JVLIVE = (function () {
 
   function nowMs() { return Date.now(); }
 
-  function idleText(t) { return t.indexOf('فاضي') === 0; }
+  function idleText(t) { return /^(متاح|مستريح)/.test(String(t || '')); }
 
   function seed() {
     MEMBERS.forEach(function (m, i) {
@@ -119,13 +119,7 @@ window.JVLIVE = (function () {
       var disc = el.querySelector('.jv-disc');
       if (disc) disc.setAttribute('data-state', p.working ? 'working' : 'ready');
       var tag = el.querySelector('.jv-live-tag');
-      if (!tag) {
-        tag = document.createElement('span');
-        tag.className = 'jv-live-tag';
-        el.appendChild(tag);
-      }
-      if (tag.textContent !== p.text) tag.textContent = p.text;
-      tag.classList.toggle('is-real', !!p.real);
+      if (tag && tag.parentNode) tag.parentNode.removeChild(tag);
     });
   }
 
@@ -139,7 +133,7 @@ window.JVLIVE = (function () {
       var st = card.querySelector('.jv-card-state');
       if (st) {
         var c = p.working ? 'var(--gold)' : 'var(--ink-3)';
-        var want2 = (p.working ? 'شغال' : 'فاضي');
+        var want2 = (p.working ? 'شغال دلوقتي' : 'متاح');
         if (st.dataset.paint !== want2) {
           st.dataset.paint = want2;
           st.style.setProperty('--c', c);
@@ -152,7 +146,7 @@ window.JVLIVE = (function () {
         note.className = 'jv-card-note';
         card.appendChild(note);
       }
-      var want = '<i class="jv-dot-live"></i><b>دلوقتي:</b> ' + p.text
+      var want = '<i class="jv-dot-live"></i><b>' + (p.working ? 'دلوقتي:' : 'الحالة:') + '</b> ' + p.text
         + (p.real ? ' <span class="jv-live-src">من السيرفر</span>' : '');
       if (note.dataset.paint !== want) {
         note.dataset.paint = want;
