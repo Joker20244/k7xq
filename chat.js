@@ -556,6 +556,19 @@
     paintPins();
   }
 
+  function deleteMsg(id) {
+    var list = state.msgs[state.thread] || [];
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) idx = i;
+    if (idx < 0) { closeSheet(); return; }
+    list.splice(idx, 1);
+    save();
+    closeSheet();
+    paintStream();
+    paintPins();
+    paintThreads();
+  }
+
   function togglePin(id) {
     var m = findMsg(id);
     if (!m) return;
@@ -582,6 +595,7 @@
       + '<button type="button" class="jc-sheet-btn" data-sheet-act="pin">' + (m.pin ? 'شيل التثبيت' : 'ثبّت الرسالة') + '</button>'
       + '<button type="button" class="jc-sheet-btn" data-sheet-act="reply">رد على الرسالة</button>'
       + '<button type="button" class="jc-sheet-btn" data-sheet-act="copy">انسخ الكلام</button>'
+      + '<button type="button" class="jc-sheet-btn is-danger" data-sheet-act="del">حذف الرسالة</button>'
       + '<button type="button" class="jc-sheet-btn is-close" data-sheet-act="close">إلغاء</button>'
       + '</div>';
     el.addEventListener('click', function (ev) {
@@ -598,6 +612,15 @@
         paintComposer(true);
         var input = document.getElementById('jc-input');
         if (input) input.focus();
+        return;
+      }
+      if (a === 'del') {
+        if (act.getAttribute('data-armed') !== '1') {
+          act.setAttribute('data-armed', '1');
+          act.textContent = 'متأكد؟ اضغط تاني وهتتحذف';
+          return;
+        }
+        deleteMsg(id);
         return;
       }
       if (a === 'copy') {
@@ -743,7 +766,7 @@
     }
   }
 
-  var HIDE = ['.jv-room-wrap', '.jv-feed', '.jv-cards-head', '.jv-cards', '#jv-office', '#jv-live', '#jv-pixel'];
+  var HIDE = ['.jv-room-wrap', '.jv-feed', '.jv-cards-head', '.jv-cards', '#jv-office', '#jv-live', '#jv-pixel', '#jv-admin'];
 
   function show(on) {
     document.body.classList.toggle('is-chat', !!on);
@@ -784,6 +807,31 @@
     }, true);
   }
 
+  function adminCard() {
+    if (document.getElementById('jv-admin')) return;
+    var live = document.getElementById('jv-live');
+    if (!live || !live.parentNode) return;
+    var el = document.createElement('section');
+    el.id = 'jv-admin';
+    el.className = 'jv-admin';
+    el.innerHTML = '<div class="ja-glow" aria-hidden="true"></div>'
+      + '<svg class="ja-crown" viewBox="0 0 48 44" aria-hidden="true">'
+      + '<path d="M6 33 L6 13 L17 23 L24 7 L31 23 L42 13 L42 33 Z" fill="url(#jaGrad)"/>'
+      + '<rect x="5" y="33" width="38" height="6" rx="2" fill="url(#jaGrad)"/>'
+      + '<circle cx="6" cy="11" r="2.4" fill="currentColor" opacity=".85"/>'
+      + '<circle cx="24" cy="5" r="2.8" fill="currentColor" opacity=".85"/>'
+      + '<circle cx="42" cy="11" r="2.4" fill="currentColor" opacity=".85"/>'
+      + '<defs><linearGradient id="jaGrad" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="var(--gold-hi)"/><stop offset=".6" stop-color="var(--gold)"/>'
+      + '<stop offset="1" stop-color="var(--gold-dim)"/></linearGradient></defs></svg>'
+      + '<div class="ja-txt">'
+      + '<div class="ja-top"><h2 class="ja-name">جوكر</h2><span class="ja-badge">أدمن</span></div>'
+      + '<p class="ja-title">المالك والمدير العام — كل حاجة هنا بتمشي بأمرك</p>'
+      + '</div>'
+      + '<div class="ja-meta"><span>شركة جوكر</span><i></i><span>' + MEMBERS.length + ' أعضاء</span><i></i><span>الأدمن الوحيد</span></div>';
+    live.parentNode.insertBefore(el, live);
+  }
+
   function boot() {
     host = document.getElementById('jv-chat');
     if (!host) return;
@@ -792,6 +840,7 @@
     bindHost();
     injectTab();
     bindTabs();
+    adminCard();
     paintAll();
     host.hidden = !document.body.classList.contains('is-chat');
 
