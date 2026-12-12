@@ -1,0 +1,188 @@
+/* =========================================================
+   شركة جوكر — الستايلات (ثيمات)
+   ---------------------------------------------------------
+   كل الستايل هنا بيتحكم فيه مجموعة توكنز واحدة على :root.
+   عشان تضيف ستايل جديد: انسخ بلوك [data-theme="..."] وغيّر
+   التوكنز بس — مفيش أي مكوّن محتاج يتعدّل.
+   ========================================================= */
+
+:root {
+  /* توكنز الستايل الافتراضي: ملكي */
+  --bg: #08090b;
+  --bg-1: radial-gradient(900px 460px at 50% -8%, rgba(230, 189, 99, .12), rgba(230, 189, 99, 0) 62%);
+  --bg-2: radial-gradient(600px 400px at 100% 100%, rgba(230, 189, 99, .05), rgba(230, 189, 99, 0) 60%);
+  --vignette: rgba(8, 9, 11, .78);
+  --gold: #e6bd63;
+  --gold-hi: #f7e3a8;
+  --gold-dim: #a87c22;
+  --gold-soft: rgba(230, 189, 99, .14);
+  --gold-line: rgba(230, 189, 99, .16);
+  --ink: #efe7d6;
+  --ink-2: #b6afa2;
+  --ink-3: #8b8578;
+  --panel: rgba(255, 255, 255, .035);
+  --panel-2: rgba(255, 255, 255, .055);
+  --bubble: rgba(255, 255, 255, .05);
+  --bubble-line: rgba(255, 255, 255, .08);
+  --bubble-me: linear-gradient(180deg, rgba(230, 189, 99, .22), rgba(230, 189, 99, .1));
+  --me-line: rgba(230, 189, 99, .4);
+  --ok: #49d98a;
+  --shadow: 0 14px 34px rgba(0, 0, 0, .5);
+}
+
+html[data-theme="midnight"] {
+  --bg: #060a12;
+  --bg-1: radial-gradient(900px 460px at 50% -8%, rgba(110, 165, 255, .16), rgba(110, 165, 255, 0) 62%);
+  --bg-2: radial-gradient(600px 400px at 100% 100%, rgba(90, 130, 255, .08), rgba(90, 130, 255, 0) 60%);
+  --vignette: rgba(6, 10, 18, .8);
+  --gold: #7fb3ff;
+  --gold-hi: #d6e6ff;
+  --gold-dim: #2f5c9e;
+  --gold-soft: rgba(127, 179, 255, .14);
+  --gold-line: rgba(127, 179, 255, .18);
+  --ink: #e7eefb;
+  --ink-2: #a8b6cc;
+  --ink-3: #7b8aa2;
+  --panel: rgba(255, 255, 255, .04);
+  --panel-2: rgba(255, 255, 255, .06);
+  --bubble: rgba(140, 175, 255, .08);
+  --bubble-line: rgba(140, 175, 255, .16);
+  --bubble-me: linear-gradient(180deg, rgba(127, 179, 255, .24), rgba(127, 179, 255, .1));
+  --me-line: rgba(127, 179, 255, .42);
+  --ok: #56e0a8;
+}
+
+html[data-theme="emerald"] {
+  --bg: #05100c;
+  --bg-1: radial-gradient(900px 460px at 50% -8%, rgba(95, 208, 168, .16), rgba(95, 208, 168, 0) 62%);
+  --bg-2: radial-gradient(600px 400px at 100% 100%, rgba(95, 208, 168, .07), rgba(95, 208, 168, 0) 60%);
+  --vignette: rgba(5, 16, 12, .8);
+  --gold: #5fd0a8;
+  --gold-hi: #d3fbe9;
+  --gold-dim: #24795c;
+  --gold-soft: rgba(95, 208, 168, .14);
+  --gold-line: rgba(95, 208, 168, .18);
+  --ink: #e6f6ee;
+  --ink-2: #a9c6ba;
+  --ink-3: #7b968b;
+  --panel: rgba(255, 255, 255, .04);
+  --panel-2: rgba(255, 255, 255, .06);
+  --bubble: rgba(140, 255, 215, .07);
+  --bubble-line: rgba(140, 255, 215, .15);
+  --bubble-me: linear-gradient(180deg, rgba(95, 208, 168, .24), rgba(95, 208, 168, .1));
+  --me-line: rgba(95, 208, 168, .42);
+  --ok: #8ef0c4;
+}
+
+html[data-theme="rose"] {
+  --bg: #0d070a;
+  --bg-1: radial-gradient(900px 460px at 50% -8%, rgba(255, 143, 177, .16), rgba(255, 143, 177, 0) 62%);
+  --bg-2: radial-gradient(600px 400px at 100% 100%, rgba(255, 143, 177, .07), rgba(255, 143, 177, 0) 60%);
+  --vignette: rgba(13, 7, 10, .8);
+  --gold: #ff8fb1;
+  --gold-hi: #ffe0e9;
+  --gold-dim: #9c3d5c;
+  --gold-soft: rgba(255, 143, 177, .14);
+  --gold-line: rgba(255, 143, 177, .18);
+  --ink: #fbe9ee;
+  --ink-2: #d3b3bd;
+  --ink-3: #9b8089;
+  --panel: rgba(255, 255, 255, .04);
+  --panel-2: rgba(255, 255, 255, .06);
+  --bubble: rgba(255, 190, 210, .07);
+  --bubble-line: rgba(255, 190, 210, .15);
+  --bubble-me: linear-gradient(180deg, rgba(255, 143, 177, .24), rgba(255, 143, 177, .1));
+  --me-line: rgba(255, 143, 177, .42);
+  --ok: #7ce8b8;
+}
+
+/* ---------- ربط التوكنز بالعناصر اللي كانت بألوان ثابتة ---------- */
+html[data-theme] body {
+  background: var(--bg-1), var(--bg-2), var(--bg);
+  color: var(--ink);
+}
+
+html[data-theme] .jv-title {
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 55%, var(--gold-dim) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme] .jv-tab.is-on,
+html[data-theme] .jv-btn-gold {
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-dim));
+  color: #12100a;
+}
+
+html[data-theme] .jv-room::after {
+  background: radial-gradient(125% 95% at 50% 48%, rgba(0, 0, 0, 0) 52%, var(--vignette) 100%);
+}
+
+html[data-theme] .jv-card,
+html[data-theme] .jv-office-panel,
+html[data-theme] .jv-feed-item {
+  border-color: var(--gold-line);
+}
+
+html[data-theme] .jv-card-name { color: var(--gold-hi); }
+html[data-theme] .jv-crown { filter: drop-shadow(0 0 10px var(--gold-soft)); }
+html[data-theme] .jv-add {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+
+/* ---------- شريط تبديل الستايل ---------- */
+.jv-themebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 2px;
+  flex-wrap: wrap;
+}
+
+.jv-themebar-label {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  letter-spacing: .2px;
+}
+
+.jv-themes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jv-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-2);
+  background: var(--panel);
+  color: var(--ink-2);
+  font-family: var(--f-body);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s, color .18s, background .18s;
+}
+
+.jv-theme i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sw, var(--gold));
+  box-shadow: 0 0 8px var(--sw, var(--gold));
+  flex: 0 0 auto;
+}
+
+.jv-theme.is-on {
+  border-color: var(--gold);
+  color: var(--ink);
+  background: var(--gold-soft);
+}
+
+.jv-theme:active { transform: scale(.97); }
