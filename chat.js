@@ -98,13 +98,17 @@
 
   /* ---------- الموضوع من الكلام ---------- */
   var STOP = {};
-  ('عايز عاوز عايزه عايزك جهزلي جهز اعملي اعمل حاجه ممكن ازاي إزاي ايه اييه ليه ليش فين امتي امتى كام مين هل انا انت انتي يا من في على عن ان انه انها ده دي دا كده كدا كان كانت يكون تكون بقي بقى كمان تاني بس او و ثم مع لي ليك ليكي لينا لنا شكرا تسلم تمام طيب لا اه اوكي اوك ok the and for you are what how why when where who this that please now').split(/\s+/).forEach(function (w) { if (w) STOP[norm(w)] = 1; });
+  ('عايز عاوز عايزه عايزك جهزلي جهز اعملي اعمل حاجه قول قولي يبعت ابعت خد خلاص ممكن ازاي إزاي ايه اييه ليه ليش فين امتي امتى كام مين هل انا انت انتي يا من في على عن ان انه انها ده دي دا كده كدا كان كانت يكون تكون بقي بقى كمان تاني بس او و ثم مع لي ليك ليكي لينا لنا شكرا تسلم تمام طيب لا اه اوكي اوك ok the and for you are what how why when where who this that please now').split(/\s+/).forEach(function (w) { if (w) STOP[norm(w)] = 1; });
 
   function topicOf(text) {
-    var t = norm(text);
-    MEMBERS.forEach(function (m) { t = t.split(norm(m.name)).join(' '); });
-    var words = t.split(/[^0-9a-z\u0621-\u064A]+/i).filter(function (w) {
-      return w.length > 2 && !STOP[w];
+    /* بنشيل أسماء الأعضاء وكلمات الحشو، وبنسيب الكتابة الأصلية زي ما هي */
+    var raw = String(text || '').replace(/@/g, ' ');
+    MEMBERS.forEach(function (m) {
+      [m.name].concat(m.aliases || []).forEach(function (n) { raw = raw.split(n).join(' '); });
+    });
+    var words = raw.split(/[^0-9A-Za-z\u0621-\u064A\u0660-\u0669]+/).filter(function (w) {
+      var n = norm(w);
+      return n.length > 2 && !STOP[n];
     });
     return words.slice(0, 4).join(' ');
   }
