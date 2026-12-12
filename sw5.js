@@ -1,13 +1,20 @@
 /* شركة جوكر — service worker (نسخة التحديث)
    بيخزّن كل حاجة الصفحة محتاجاها عشان تفتح من غير نت،
    وبيجيب الصفحة من النت الأول عشان أي تحديث يوصل فورًا. */
-var VERSION = 'joker-v7';
+var VERSION = 'joker-v8';
 var CORE = [
   './',
   './index.html',
   './style3.css?v=50',
+  './theme.css?v=1',
+  './chat.css?v=1',
+  './pixel.css?v=1',
+  './theme.js?v=1',
   './app.js?v=51',
-  './data.js?v=36',
+  './data.js?v=37',
+  './presence.js?v=1',
+  './chat.js?v=1',
+  './pixel.js?v=1',
   './room3d.js?v=36',
   './manifest2.json',
   './icon.svg',
