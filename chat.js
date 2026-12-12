@@ -20,6 +20,10 @@
   var BY = {};
   MEMBERS.forEach(function (m) { BY[m.id] = m; });
 
+  /* السيرفر اللي بينادي الموديل الحقيقي (Groq عبر الـ Worker) */
+  var MODEL_URL = 'https://joker-orders.17yh2h.workers.dev/chat';
+  var MODEL_TIMEOUT = 14000;
+
   var state = {
     thread: 'team',
     msgs: {},
@@ -416,6 +420,7 @@
         + '<p>' + linkify(esc(m.text)) + '</p>'
         + (m.pin ? '<span class="jc-pinmark" title="مثبّتة">📌</span>' : '')
         + '</div>'
+        + (m.local ? '<span class="jc-localtag" title="' + esc(m.why || '') + '">' + esc(localLabel(m.why)) + '</span>' : '')
         + reactsHTML(m)
         + '</div></article>';
     });
@@ -528,6 +533,37 @@
     route(clean);
   }
 
+  function askModel(memberId, thread, hint) {
+    var hist = (state.msgs[thread] || []).slice(-10).map(function (m) {
+      return { from: m.from, text: m.text };
+    });
+    var ctrl = null, timer = null;
+    try { if (window.AbortController) { ctrl = new AbortController(); timer = setTimeout(function () { ctrl.abort(); }, MODEL_TIMEOUT); } } catch (e) {}
+    return fetch(MODEL_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ member: memberId, messages: hist, hint: hint || '' }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; });
+    }).then(function (x) {
+      if (timer) clearTimeout(timer);
+      if (x.status === 200 && x.body && x.body.ok && x.body.reply) {
+        return { ok: true, text: String(x.body.reply).trim(), model: x.body.model || '' };
+      }
+      return { ok: false, error: (x.body && x.body.error) || ('http_' + x.status) };
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      return { ok: false, error: 'network' };
+    });
+  }
+
+  function localLabel(why) {
+    if (why === 'rate_limited' || why === 'daily_cap') return 'الموديل مشغول — رد محلي';
+    if (why === 'no_model_key') return 'الموديل مش مفعّل — رد محلي';
+    return 'رد محلي';
+  }
+
   function route(text) {
     var steps = routePlan(text, state.thread);
     steps.forEach(function (p) {
@@ -541,9 +577,24 @@
   }
 
   function post(p, userText) {
+    var hint = p.to ? ('بتكلم ' + mem(p.to).name + ' دلوقتي') : '';
+    askModel(p.from, p.thread, hint).then(function (res) {
+      var txt, local = false, why = '';
+      if (res.ok && res.text) {
+        txt = res.text;
+      } else {
+        txt = replyText(p.from, p.to, userText, p.back);
+        local = true;
+        why = res.error;
+      }
+      finishPost(p, txt, local, why);
+    });
+  }
+
+  function finishPost(p, txt, local, why) {
     if (state.thread === p.thread) state.typing = null;
-    var txt = replyText(p.from, p.to, userText, p.back);
     var m = { id: uid(), from: p.from, text: txt, at: nowMs(), r: {} };
+    if (local) { m.local = true; m.why = why; }
     if (p.to) {
       var q = lastFrom(p.thread, p.to);
       if (q) m.replyTo = q.id;
@@ -753,7 +804,7 @@
       + '<div class="jc-stream" id="jc-stream"></div>'
       + '<div class="jc-typing" id="jc-typing"></div>'
       + '<div class="jc-composer" id="jc-composer"></div>'
-      + '<p class="jc-note">ردود الفريق دي محرك شخصيات جوه التطبيق — مش الوكلاء الحقيقيين على السيرفر. كل حاجة هنا بتتحفظ على جهازك.</p>'
+      + '<p class="jc-note">الردود بتيجي من موديل حقيقي على السيرفر (Groq). لو الموديل مش متاح، بيرد محليًا ويظهر على الرسالة «رد محلي». كل حاجة هنا بتتحفظ على جهازك.</p>'
       + '</div>';
   }
 
