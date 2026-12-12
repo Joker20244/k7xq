@@ -96,6 +96,101 @@ html[data-theme="rose"] {
   --ok: #7ce8b8;
 }
 
+
+/* ---------- ستايل أبيض (نهاري) ---------- */
+html[data-theme="day"] {
+  --bg: #f6f5f2;
+  --bg-1: radial-gradient(900px 460px at 50% -8%, rgba(162, 116, 28, .10), rgba(162, 116, 28, 0) 62%);
+  --bg-2: radial-gradient(600px 400px at 100% 100%, rgba(162, 116, 28, .06), rgba(162, 116, 28, 0) 60%);
+  --vignette: rgba(246, 245, 242, .72);
+  --gold: #9a6d15;
+  --gold-hi: #6b4a0c;
+  --gold-dim: #c9a44a;
+  --gold-soft: rgba(162, 116, 28, .10);
+  --gold-line: rgba(120, 90, 20, .24);
+  --ink: #1d1b17;
+  --ink-2: #4a4741;
+  --ink-3: #6d6960;
+  --panel: rgba(0, 0, 0, .028);
+  --panel-2: rgba(0, 0, 0, .055);
+  --bubble: #ffffff;
+  --bubble-line: rgba(0, 0, 0, .10);
+  --bubble-me: linear-gradient(180deg, #fdf3dd, #f8e9c9);
+  --me-line: rgba(162, 116, 28, .38);
+  --ok: #1f8a54;
+  --shadow: 0 10px 26px rgba(28, 24, 16, .12);
+}
+
+html[data-theme="day"] .jv-tab { color: #4a4741; background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .09); }
+html[data-theme="day"] .jv-tab.is-on,
+html[data-theme="day"] .jc-send { background: linear-gradient(180deg, #f2d79a, #d3a53f); color: #241a06; }
+html[data-theme="day"] .jv-stat { background: rgba(0, 0, 0, .035); border-color: rgba(0, 0, 0, .08); color: #4a4741; }
+html[data-theme="day"] .jv-stat b { color: #6b4a0c; }
+html[data-theme="day"] .jv-room .jv-agent .jv-name {
+  background: rgba(255, 255, 255, .88);
+  color: #241a06;
+  border-color: rgba(0, 0, 0, .08);
+}
+html[data-theme="day"] .jv-room::after {
+  background: radial-gradient(125% 95% at 50% 48%, rgba(246, 245, 242, 0) 52%, rgba(246, 245, 242, .55) 100%);
+}
+html[data-theme="day"] .jv-canvas { opacity: .92; }
+html[data-theme="day"] .jc,
+html[data-theme="day"] .jv-live-card,
+html[data-theme="day"] .jv-card { background: #ffffff; }
+html[data-theme="day"] .jc-threads,
+html[data-theme="day"] .jc-composer,
+html[data-theme="day"] .jc-note { background: rgba(0, 0, 0, .028); }
+html[data-theme="day"] .jc-sheet-card { background: #ffffff; }
+html[data-theme="day"] .jc-quote,
+html[data-theme="day"] .jc-rx { background: rgba(0, 0, 0, .05); }
+html[data-theme="day"] .jc-sheet-btn { background: rgba(0, 0, 0, .035); }
+html[data-theme="day"] #jc-input { background: #ffffff; color: #1d1b17; }
+html[data-theme="day"] .jc-pinmark { color: #241a06; }
+html[data-theme="day"] .jc-sheet { background: rgba(20, 18, 14, .45); }
+html[data-theme="day"] .jc-bubble { color: #1d1b17; }
+html[data-theme="day"] .jc-bubble mark { color: #6b4a0c; }
+html[data-theme="day"] .jv-live-badge { color: #6d6960; }
+html[data-theme="day"] .jv-theme { color: #4a4741; background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .08); }
+html[data-theme="day"] .jv-theme.is-on { color: #241a06; background: rgba(162, 116, 28, .12); }
+html[data-theme="day"] .jv-foot, html[data-theme="day"] .jv-foot-dim { color: #7a7468; }
+
+/* ---------- الخطوط ---------- */
+:root {
+  --f-display: 'El Messiri', 'Lalezar', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  --f-body: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, system-ui, sans-serif;
+}
+
+html[data-theme] body { font-family: var(--f-body); letter-spacing: .1px; }
+
+html[data-theme] .jv-title,
+html[data-theme] .jv-h2,
+html[data-theme] .jv-card-name,
+html[data-theme] .jv-live-title,
+html[data-theme] .jc-head-txt b {
+  font-family: var(--f-display);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+html[data-theme] .jv-title { font-weight: 700; }
+html[data-theme] .jc-meta b,
+html[data-theme] .jv-card-note b,
+html[data-theme] .jv-stat b { font-family: var(--f-body); }
+
+/* أسماء الوكلاء في الأوضة: مفيش تراكب على الشاشات الضيقة */
+@media (max-width: 520px) {
+  .jv-room .jv-agent .jv-name {
+    font-size: 9px;
+    line-height: 12px;
+    padding: 1px 5px;
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jv-room .jv-agent { gap: 1px; }
+}
+
 /* ---------- ربط التوكنز بالعناصر اللي كانت بألوان ثابتة ---------- */
 html[data-theme] body {
   background: var(--bg-1), var(--bg-2), var(--bg);
