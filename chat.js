@@ -562,7 +562,7 @@
   }
 
   function syncPull() {
-    fetch(SYNC_URL + '/group/thread?k=' + encodeURIComponent(SYNC_TOKEN) + '&limit=80', { cache: 'no-store' })
+    fetch(SYNC_URL + '/group/thread?k=' + encodeURIComponent(SYNC_TOKEN) + '&limit=80&t=' + nowMs(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j || !j.ok) return;
