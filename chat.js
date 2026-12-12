@@ -244,28 +244,26 @@
     var named = findNamed(text);
     var out = [];
     function add(o) { o.thread = thread; out.push(o); return o; }
+
     if (thread !== 'team') {
       var partner = thread;
-      var others = named.filter(function (n) { return n.id !== partner; });
-      if (others.length) {
-        var other = others[others.length - 1].id;
-        add({ from: partner, to: other, at: 950 });
-        add({ from: other, to: partner, at: 3900 });
-      } else {
-        add({ from: partner, to: null, at: 950 });
-      }
+      var extra = named.filter(function (n) { return n.id !== partner; }).map(function (n) { return n.id; });
+      var who = [partner].concat(extra);
+      who.forEach(function (id, i) { add({ from: id, to: null, at: 900 + i * 2400 }); });
       return out;
     }
-    if (!named.length) {
-      add({ from: pickResponder(text, thread), to: null, at: 950 });
-    } else if (named.length === 1) {
-      add({ from: named[0].id, to: null, at: 950 });
-    } else {
-      var first = named[0].id;
-      var last = named[named.length - 1].id;
-      add({ from: last, to: first, at: 950 });
-      add({ from: first, to: last, at: 4200, back: true });
-    }
+
+    var list = named.length
+      ? named.map(function (n) { return n.id; })
+      : MEMBERS.filter(function (m) { return m.id !== ME; }).map(function (m) { return m.id; });
+
+    var hint = named.length > 1
+      ? ('بتكلم ' + named.map(function (n) { return mem(n.id).name; }).join(' و ') + ' في شات الفريق')
+      : '';
+
+    list.forEach(function (id, i) {
+      add({ from: id, to: null, hint: hint, at: 900 + i * 2300 });
+    });
     return out;
   }
 
@@ -597,7 +595,7 @@
   }
 
   function post(p, userText) {
-    var hint = p.to ? ('بتكلم ' + mem(p.to).name + ' دلوقتي') : '';
+    var hint = p.hint || (p.to ? ('بتكلم ' + mem(p.to).name + ' دلوقتي') : '');
     askModel(p.from, p.thread, hint).then(function (res) {
       var txt, local = false, why = '';
       if (res.ok && res.text) {
