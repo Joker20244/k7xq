@@ -305,7 +305,7 @@ window.JVPIXEL = (function () {
       var chip = el.querySelector('.px-chip');
       if (chip) {
         chip.className = 'px-chip' + (p.working ? ' is-work' : '');
-        chip.textContent = p.working ? 'شغال' : 'فاضي';
+        chip.textContent = p.working ? 'شغال' : 'متاح';
       }
       var what = el.querySelector('.px-card-role');
       if (what) what.textContent = p.text;
