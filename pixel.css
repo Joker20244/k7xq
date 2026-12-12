@@ -62,6 +62,27 @@ html[data-theme="pixel"] .jc-pins-head b {
   border-radius: 0 !important;
 }
 
+html[data-theme="pixel"] .jv-admin {
+  border-radius: 0;
+  border: 1px solid #2b343c;
+  background: #0e1216;
+  box-shadow: inset 3px 0 0 #7fd6a0;
+}
+html[data-theme="pixel"] .ja-name {
+  font-family: var(--f-mono);
+  background: none;
+  -webkit-text-fill-color: #d6ffe6;
+  color: #d6ffe6;
+  font-size: 18px;
+}
+html[data-theme="pixel"] .ja-badge {
+  border-radius: 0;
+  background: #7fd6a0;
+  color: #08120c;
+  font-family: var(--f-mono);
+}
+html[data-theme="pixel"] .ja-title,
+html[data-theme="pixel"] .ja-meta { font-family: var(--f-mono); }
 html[data-theme="pixel"] .jv-tab.is-on,
 html[data-theme="pixel"] .jc-send {
   background: #7fd6a0;
