@@ -43,8 +43,15 @@ jobs:
           css = get(BASE + 'style3.css?v=50')
           three = get('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js')
           room = get(BASE + 'room3d.js?v=36')
-          data = get(BASE + 'data.js?v=36')
-          app = get(BASE + 'app.js?v=42')
+          data = get(BASE + 'data.js?v=37')
+          app = get(BASE + 'app.js?v=51')
+          themeCss = get(BASE + 'theme.css?v=2')
+          chatCss = get(BASE + 'chat.css?v=4')
+          pixelCss = get(BASE + 'pixel.css?v=3')
+          themeJs = get(BASE + 'theme.js?v=2')
+          presenceJs = get(BASE + 'presence.js?v=2')
+          chatJs = get(BASE + 'chat.js?v=8')
+          pixelJs = get(BASE + 'pixel.js?v=3')
 
           gcss = get('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Lalezar&display=swap')
           for u in set(re.findall(r'url\((https://fonts\.gstatic\.com/[^)]+)\)', gcss)):
@@ -54,11 +61,13 @@ jobs:
           html = re.sub(r'<link rel="manifest"[^>]*>\s*', '', html)
           html = re.sub(r'<link rel="preconnect"[^>]*>\s*', '', html)
           html = re.sub(r'<link href="https://fonts\.googleapis\.com[^>]*>\s*', '', html)
-          html = re.sub(r'<link rel="stylesheet" href="style[^"]*">', '<style>' + gcss + css + '</style>', html)
+          html = re.sub(r'<link rel="stylesheet" href="(theme|chat|pixel)\.css[^"]*">\s*', '', html)
+          html = re.sub(r'<link rel="stylesheet" href="style[^"]*">', '<style>' + gcss + css + themeCss + chatCss + pixelCss + '</style>', html)
           html = re.sub(r'<script>if\("serviceWorker".*?</script>\s*', '', html, flags=re.S)
           html = re.sub(r'<script src="[^"]*"></script>\s*', '', html)
-          inline = ('<script>' + three + '</script>\n<script>' + room + '</script>\n'
-                    + '<script>' + data + '</script>\n<script>' + app + '</script>\n')
+          inline = ('<script>' + themeJs + '</script>\n<script>' + three + '</script>\n<script>' + room + '</script>\n'
+                    + '<script>' + data + '</script>\n<script>' + app + '</script>\n'
+                    + '<script>' + presenceJs + '</script>\n<script>' + chatJs + '</script>\n<script>' + pixelJs + '</script>\n')
           html = html.replace('</body>', inline + '</body>')
 
           ext = re.findall(r'(?:src|href)="(https?://[^"]+)"', html)
