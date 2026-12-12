@@ -558,6 +558,26 @@
     });
   }
 
+  function cleanReply(t) {
+    var s = String(t || '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/`+/g, '')
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/^\s*-{3,}\s*$/gm, '')
+      .replace(/^\s*[-*•]\s+/gm, '')
+      .replace(/\|/g, ' ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (s.length > 320) {
+      var cut = s.slice(0, 320);
+      var d = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('؟'), cut.lastIndexOf('!'), cut.lastIndexOf('\n'));
+      s = (d > 140 ? cut.slice(0, d + 1) : cut) + '…';
+    }
+    return s;
+  }
+
   function localLabel(why) {
     if (why === 'rate_limited' || why === 'daily_cap') return 'الموديل مشغول — رد محلي';
     if (why === 'no_model_key') return 'الموديل مش مفعّل — رد محلي';
@@ -581,7 +601,7 @@
     askModel(p.from, p.thread, hint).then(function (res) {
       var txt, local = false, why = '';
       if (res.ok && res.text) {
-        txt = res.text;
+        txt = cleanReply(res.text);
       } else {
         txt = replyText(p.from, p.to, userText, p.back);
         local = true;
