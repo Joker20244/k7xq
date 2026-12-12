@@ -1,25 +1,25 @@
 /* شركة جوكر — service worker (نسخة التحديث)
    بيخزّن كل حاجة الصفحة محتاجاها عشان تفتح من غير نت،
    وبيجيب الصفحة من النت الأول عشان أي تحديث يوصل فورًا. */
-var VERSION = 'joker-v10';
+var VERSION = 'joker-v11';
 var CORE = [
   './',
   './index.html',
   './style3.css?v=50',
-  './theme.css?v=1',
+  './theme.css?v=2',
   './chat.css?v=1',
   './pixel.css?v=1',
-  './theme.js?v=1',
+  './theme.js?v=2',
   './app.js?v=51',
   './data.js?v=37',
-  './presence.js?v=1',
+  './presence.js?v=2',
   './chat.js?v=3',
-  './pixel.js?v=1',
+  './pixel.js?v=2',
   './room3d.js?v=36',
   './manifest2.json',
   './icon.svg',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
-  'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Lalezar&display=swap'
+  'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap'
 ];
 
 self.addEventListener('install', function (e) {
