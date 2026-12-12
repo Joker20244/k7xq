@@ -774,3 +774,14 @@
   .jc-idcard { padding: 10px; gap: 8px; }
   .jc-idtxt b { font-size: 16px; }
 }
+
+/* وسم الرد المحلي */
+.jc-localtag {
+  display: inline-block;
+  margin: 3px 4px 0;
+  font-size: 8.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px dashed var(--gold-line);
+  color: var(--ink-3);
+}
