@@ -729,3 +729,48 @@
   .ja-name { font-size: 19px; }
   .ja-meta { font-size: 9px; }
 }
+
+/* ---------- كرت جوكر جوه شات الفريق ---------- */
+.jc-idcard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 2px 0 14px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-line);
+  background:
+    radial-gradient(120% 150% at 90% -20%, var(--gold-soft), transparent 62%),
+    linear-gradient(165deg, var(--panel-2), var(--panel));
+}
+
+.jc-idcrown { width: 28px; height: 26px; flex: 0 0 auto; filter: drop-shadow(0 0 8px var(--gold-soft)); }
+
+.jc-idtxt { display: flex; flex-direction: column; min-width: 0; flex: 1 1 130px; line-height: 1.35; }
+.jc-idtxt b {
+  font-family: var(--f-display);
+  font-size: 17px;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, var(--gold-dim));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.jc-idtxt span { font-size: 10px; color: var(--ink-2); }
+
+.jc-idchips { display: flex; gap: 5px; flex-wrap: wrap; }
+.jc-idchips i {
+  font-style: normal;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-line);
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .jc-idcard { padding: 10px; gap: 8px; }
+  .jc-idtxt b { font-size: 16px; }
+}
