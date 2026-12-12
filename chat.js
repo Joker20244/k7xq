@@ -79,15 +79,21 @@
     if (!MN_RE) MN_RE = new RegExp('@?(' + mentionNames().join('|') + ')', 'g');
     return MN_RE;
   }
+  var BOUND = '[^\\u0621-\\u064A0-9A-Za-z]';
+  function nameIndex(t, key) {
+    var re = new RegExp('(^|' + BOUND + ')' + key + '(?=$|' + BOUND + ')');
+    var m = re.exec(t);
+    return m ? m.index : -1;
+  }
   function findNamed(text) {
     var t = norm(text);
     var out = [];
     MEMBERS.forEach(function (m) {
       if (m.id === ME) return;
-      var keys = [m.name].concat(m.aliases || []);
+      var keys = [m.name].concat(m.aliases || []).map(norm);
       var best = -1;
       keys.forEach(function (k) {
-        var idx = t.indexOf(norm(k));
+        var idx = nameIndex(t, k);
         if (idx >= 0 && (best < 0 || idx < best)) best = idx;
       });
       if (best >= 0) out.push({ id: m.id, at: best });
@@ -101,14 +107,16 @@
   ('عايز عاوز عايزه عايزك جهزلي جهز اعملي اعمل حاجه قول قولي يبعت ابعت خد خلاص ممكن ازاي إزاي ايه اييه ليه ليش فين امتي امتى كام مين هل انا انت انتي يا من في على عن ان انه انها ده دي دا كده كدا كان كانت يكون تكون بقي بقى كمان تاني بس او و ثم مع لي ليك ليكي لينا لنا شكرا تسلم تمام طيب لا اه اوكي اوك ok the and for you are what how why when where who this that please now').split(/\s+/).forEach(function (w) { if (w) STOP[norm(w)] = 1; });
 
   function topicOf(text) {
-    /* بنشيل أسماء الأعضاء وكلمات الحشو، وبنسيب الكتابة الأصلية زي ما هي */
+    /* بنشيل أسماء الأعضاء (كلمة كاملة) وكلمات الحشو، وبنسيب الكتابة الأصلية */
     var raw = String(text || '').replace(/@/g, ' ');
-    MEMBERS.forEach(function (m) {
-      [m.name].concat(m.aliases || []).forEach(function (n) { raw = raw.split(n).join(' '); });
-    });
-    var words = raw.split(/[^0-9A-Za-z\u0621-\u064A\u0660-\u0669]+/).filter(function (w) {
+    var words = raw.split(/[^0-9A-Za-z\\u0621-\\u064A\\u0660-\\u0669]+/).filter(function (w) {
       var n = norm(w);
-      return n.length > 2 && !STOP[n];
+      if (n.length < 3 || STOP[n]) return false;
+      for (var i = 0; i < MEMBERS.length; i++) {
+        var keys = [MEMBERS[i].name].concat(MEMBERS[i].aliases || []);
+        for (var j = 0; j < keys.length; j++) if (norm(keys[j]) === n) return false;
+      }
+      return true;
     });
     return words.slice(0, 4).join(' ');
   }
