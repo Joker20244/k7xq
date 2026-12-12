@@ -154,6 +154,12 @@ html[data-theme="day"] .jv-live-badge { color: #6d6960; }
 html[data-theme="day"] .jv-theme { color: #4a4741; background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .08); }
 html[data-theme="day"] .jv-theme.is-on { color: #241a06; background: rgba(162, 116, 28, .12); }
 html[data-theme="day"] .jv-foot, html[data-theme="day"] .jv-foot-dim { color: #7a7468; }
+html[data-theme="day"] .jc-sheet-btn.is-danger { color: #b3261e; }
+html[data-theme="day"] .jc-sheet-btn[data-armed="1"] { color: #8c1d18; background: rgba(179, 38, 30, .1); border-color: #b3261e; }
+html[data-theme="day"] .ja-badge { color: #241a06; }
+html[data-theme="day"] .jv-admin,
+html[data-theme="day"] .jc-idcard { background: linear-gradient(165deg, #ffffff, #fbf6ea); }
+html[data-theme="day"] .jc-idchips i { color: #6b4a0c; }
 
 /* ---------- الخطوط ---------- */
 :root {
